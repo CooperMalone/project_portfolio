@@ -8,7 +8,7 @@ In March 2026 the City of Lincoln adopted the *Safe Streets Lincoln Vision Zero 
 
 The analysis centers on **KSI crashes**, those in which someone was **k**illed or **s**eriously **i**njured. There were 102 in 2025.
 
-**▶ [Open the interactive crash map](https://coopermalone.github.io/project_portfolio/vision-zero-crash-analysis/figures/crash_map.html)**. You can also download [`figures/crash_map.html`](./figures/crash_map.html) and open it in any browser.
+**▶ [Open the interactive crash map](https://lincoln-crash-map-2025.pages.dev/)**. You can also download [`figures/crash_map.html`](./figures/crash_map.html) and open it in any browser.
 
 ---
 
@@ -60,7 +60,7 @@ An SVD of the 47 locations with 15 or more crashes describes each by when its cr
 | Does the plan's High Risk Network still capture KSI crashes? | Rebuilt the plan's risk scoring from the fields in the data: road class, ADT, and control or lanes, scored 0–8 and split into High, Moderate and Low tiers | [`high_risk_network.py`](./analysis/high_risk_network.py), [`high_risk_network_scoring.py`](./analysis/high_risk_network_scoring.py) |
 | Which intersections are riskier than their traffic explains? | Safety performance functions μ = e<sup>a</sup>·ADT<sup>b</sup>, fit by **maximum likelihood** to a **zero-truncated negative binomial**, since intersections with no crashes are missing from the data. **Empirical Bayes** shrinkage (Highway Safety Manual) guards against regression to the mean | [`adt_rates.py`](./analysis/adt_rates.py) |
 | Do hotspots differ in *when* crashes happen? | Matrix of 47 locations × 18 condition shares, centered and with each group rescaled to equal weight, then a **singular value decomposition**. Scores are checked against KSI share with Spearman correlation | [`conditions_svd.py`](./analysis/conditions_svd.py) |
-| Where are crashes concentrated? | Static maps and rankings, plus an interactive **Folium/Leaflet** map with heat map, KSI markers, a top-25 list and High Risk Network tiers. It filters by severity, mode, date, light and time of day, and links to Street View | [`crash_map.py`](./analysis/crash_map.py) |
+| Where are crashes concentrated? | Static maps and rankings, plus an interactive **Leaflet** map with calibrated heat map, KSI markers, a Top 10/25/50 list (raw count & Empirical Bayes excess), High Risk Network tiers, live charts and shareable URLs. Filters by severity, mode, street corridor, date, light, time of day and weather, and links to Street View | [`crash_map.py`](./analysis/crash_map.py) |
 
 **Data cleaning** followed written guidance from City staff. The main decisions:
 - 552 unknown crash times were left out of the time-of-day analyses only.
@@ -80,7 +80,7 @@ The crash records came from the City of Lincoln and are **not included** in this
 
 ```bash
 cd vision-zero-crash-analysis
-uv run --with pandas --with openpyxl --with matplotlib --with contextily --with folium --with scipy python analysis/crash_map.py
+uv run --with pandas --with openpyxl --with matplotlib --with contextily --with scipy python analysis/crash_map.py
 ```
 
 Every script lists its exact `uv run` command in its docstring.

@@ -4,7 +4,7 @@ Data science, statistics and machine learning projects from my work at the Unive
 
 | Project | What it is | Headline result | Stack |
 |---|---|---|---|
-| [**Vision Zero Crash Analysis**](./vision-zero-crash-analysis) | Checks whether the patterns behind Lincoln, NE's traffic-safety plan still hold, using all 6,776 crashes from 2025. Work for the City of Lincoln. | Pedestrians were in **20.6%** of fatal/serious-injury crashes, nearly double the plan's 11.0% (p = 0.003). Also found **8 high-risk intersections** that a raw crash count misses. | Python, pandas, SciPy, Folium, Matplotlib |
+| [**Vision Zero Crash Analysis**](./vision-zero-crash-analysis) | Checks whether the patterns behind Lincoln, NE's traffic-safety plan still hold, using all 6,776 crashes from 2025. Work for the City of Lincoln. | Pedestrians were in **20.6%** of fatal/serious-injury crashes, nearly double the plan's 11.0% (p = 0.003). Also found **8 high-risk intersections** that a raw crash count misses. | Python, pandas, SciPy, Leaflet, Matplotlib |
 | [**Lane Marker Detection**](./lane-marker-detection) | A Spatial CNN (ResNet-18 backbone) that segments lane markings in CULane driving images, trained on a GPU cluster. | Best validation **F1 = 0.441**, IoU = 0.297. Showed that **44× more training data didn't help** and traced the plateau to the model's stride-32 output resolution. | PyTorch, CUDA/AMP, SLURM, OpenCV |
 | [**Adaptive Chunk-Based Compression**](./adaptive-chunk-compression) | Integer codecs for search-engine posting lists (vByte, Elias gamma, bit packing), plus an adaptive scheme that picks the best codec for each chunk. | **49% smaller** than the best fixed codec on lists that mix gap patterns. On real text the per-chunk codec IDs cost more than they save, and the paper works out why. | Python, pytest (98 tests), uv |
 
@@ -20,7 +20,7 @@ The City of Lincoln gave our team its full 2025 crash records. The question was 
 - **Hypothesis tests** (binomial and Poisson) of seven of the plan's headline statistics against 2025.
 - **Safety performance functions** fit by maximum likelihood to a zero-truncated negative binomial, then **empirical Bayes** estimates to rank 925 intersections by excess crashes for their traffic volume.
 - **Singular value decomposition** of crash conditions (weather, light, time of day) at the 47 highest-crash locations.
-- An **[interactive crash map](https://coopermalone.github.io/project_portfolio/vision-zero-crash-analysis/figures/crash_map.html)** for City staff, filterable by severity, travel mode, date, light and time of day.
+- An **[interactive crash map](https://lincoln-crash-map-2025.pages.dev/)** for City staff, filterable by severity, travel mode, street corridor, date, light, time of day, weather and risk tier, with live charts, Top 10/25/50 rankings and shareable URL views.
 
 ## Lane Marker Detection
 **Individual project**

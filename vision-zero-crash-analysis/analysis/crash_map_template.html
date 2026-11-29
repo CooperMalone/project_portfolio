@@ -1,0 +1,2623 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Lincoln Crash Map · __YEAR__ Vision Zero Explorer</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23dc2626'/%3E%3Cstop offset='.55' stop-color='%23ea580c'/%3E%3Cstop offset='1' stop-color='%232563eb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 25s-6-3.4-6-8.9a6 6 0 1 1 12 0c0 5.5-6 8.9-6 8.9z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23fff'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<style>
+  :root {
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --sidebar-w: 364px;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --radius-sm: 7px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+
+    /* Light theme */
+    --bg-app: #eef2f6;
+    --surface: rgba(255, 255, 255, 0.92);
+    --surface-solid: #ffffff;
+    --surface-subtle: #f4f6fa;
+    --surface-hover: #eaeff7;
+    --border: rgba(15, 23, 42, 0.10);
+    --border-strong: rgba(15, 23, 42, 0.18);
+    --text: #0f172a;
+    --text-2: #475569;
+    --text-3: #64748b;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.11);
+    --accent-border: rgba(37, 99, 235, 0.30);
+    --accent-text: #1d4ed8;
+    --fatal: #991b1b;
+    --fatal-dot: #7a1c0c;
+    --fatal-soft: rgba(153, 27, 27, 0.12);
+    --serious: #ea580c;
+    --serious-dot: #eb6834;
+    --serious-soft: rgba(234, 88, 12, 0.12);
+    --green: #2b9348;
+    --hrn-high: #5b2a86;
+    --hrn-mod: #9d7cc9;
+    --hrn-low: #d6cbe6;
+    --hrn-low-edge: #8e78b3;
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 8px 28px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 18px 44px rgba(15, 23, 42, 0.18);
+    --bar-bg: rgba(15, 23, 42, 0.06);
+    --rank-halo: 0 0 3px #fff, 0 0 5px #fff, 0 1px 2px rgba(0,0,0,.35);
+    --rank-text: #0f172a;
+  }
+
+  [data-theme="dark"] {
+    --bg-app: #0b1120;
+    --surface: rgba(15, 23, 42, 0.88);
+    --surface-solid: #111827;
+    --surface-subtle: rgba(30, 41, 59, 0.72);
+    --surface-hover: rgba(51, 65, 85, 0.65);
+    --border: rgba(148, 163, 184, 0.15);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --text: #f1f5f9;
+    --text-2: #cbd5e1;
+    --text-3: #94a3b8;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.18);
+    --accent-border: rgba(96, 165, 250, 0.42);
+    --accent-text: #60a5fa;
+    --fatal: #f87171;
+    --fatal-dot: #dc2626;
+    --fatal-soft: rgba(239, 68, 68, 0.18);
+    --serious: #fb923c;
+    --serious-dot: #f97316;
+    --serious-soft: rgba(249, 115, 22, 0.18);
+    --green: #22c55e;
+    --hrn-high: #a855f7;
+    --hrn-mod: #7e22ce;
+    --hrn-low: #3b0764;
+    --hrn-low-edge: #7e22ce;
+    --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 10px 32px rgba(0, 0, 0, 0.48);
+    --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.65);
+    --bar-bg: rgba(148, 163, 184, 0.14);
+    --rank-halo: 0 0 4px #020617, 0 0 6px #020617, 0 1px 2px #000;
+    --rank-text: #f8fafc;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    font-family: var(--font); font-size: 13px; line-height: 1.45;
+    color: var(--text); background: var(--bg-app);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #map {
+    position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1;
+    background: var(--bg-app);
+  }
+  .few-labels .rank.minor { display: none; }
+
+  /* Custom scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+  /* Glass surface helper */
+  .glass {
+    background: var(--surface);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Sidebar */
+  #sidebar {
+    position: fixed; top: 14px; left: 14px; bottom: 14px; width: var(--sidebar-w);
+    z-index: 1010; border-radius: var(--radius-lg);
+    display: flex; flex-direction: column; overflow: hidden;
+    transition: transform .32s var(--ease), opacity .25s var(--ease);
+  }
+  #sidebar.collapsed {
+    transform: translateX(calc(-100% - 28px));
+    opacity: 0; pointer-events: none;
+  }
+
+  #reopen-btn {
+    position: fixed; top: 14px; left: 14px; z-index: 1011;
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 14px; border-radius: var(--radius-md);
+    color: var(--text); font-weight: 600; font-size: 13px;
+    cursor: pointer; transition: all .2s var(--ease);
+    opacity: 0; pointer-events: none; transform: translateX(-16px);
+  }
+  #reopen-btn.show { opacity: 1; pointer-events: auto; transform: translateX(0); }
+  #reopen-btn:hover { background: var(--surface-solid); border-color: var(--accent-border); }
+
+  .sb-head {
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    flex: none;
+  }
+  .sb-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .sb-logo {
+    width: 34px; height: 34px; border-radius: 10px; flex: none;
+    background: linear-gradient(135deg, #dc2626 0%, #ea580c 55%, #2563eb 100%);
+    display: grid; place-items: center; color: #fff;
+    box-shadow: 0 3px 10px rgba(220, 38, 38, 0.28);
+  }
+  .sb-title { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  .sb-sub { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--text-2); cursor: pointer;
+    display: grid; place-items: center; flex: none; transition: all .15s;
+  }
+  .icon-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border); }
+
+  /* KPI Strip */
+  .kpi-strip {
+    display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px;
+    padding: 10px 14px; border-bottom: 1px solid var(--border); flex: none;
+    background: var(--surface-subtle);
+  }
+  .kpi-card {
+    background: var(--surface-solid); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 8px 11px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .kpi-label {
+    font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--text-3);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .kpi-val { font-size: 19px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .kpi-badges { display: flex; gap: 5px; margin-top: 2px; flex-wrap: wrap; }
+  .pill-mini {
+    font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 99px;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .pill-fatal { background: var(--fatal-soft); color: var(--fatal); }
+  .pill-serious { background: var(--serious-soft); color: var(--serious); }
+  .dot-xs { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex: none; }
+
+  /* Quick Layer Toggle Strip */
+  .layer-bar {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
+    padding: 7px 12px; border-bottom: 1px solid var(--border); flex: none;
+    background: var(--surface-solid);
+  }
+  .lyr-pill {
+    border: 1px solid var(--border); background: var(--surface-subtle); color: var(--text-3);
+    font-family: var(--font); font-size: 11px; font-weight: 600;
+    padding: 5px 4px; border-radius: 7px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    transition: all .15s; white-space: nowrap;
+  }
+  .lyr-pill:hover { border-color: var(--border-strong); color: var(--text); background: var(--surface-hover); }
+  .lyr-pill .dot-xs { opacity: .38; transition: opacity .15s; }
+  .lyr-pill.active {
+    background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-border);
+  }
+  .lyr-pill.active .dot-xs { opacity: 1; }
+
+  /* Tabs */
+  .tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    padding: 8px 12px; border-bottom: 1px solid var(--border); flex: none;
+  }
+  .tab-btn {
+    border: none; background: transparent; color: var(--text-2);
+    font-family: var(--font); font-size: 12px; font-weight: 600;
+    padding: 7px 4px; border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    transition: all .15s; position: relative;
+  }
+  .tab-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .tab-btn.active {
+    background: var(--accent-soft); color: var(--accent-text);
+  }
+  .tab-badge {
+    font-size: 9.5px; font-weight: 700; min-width: 16px; height: 16px;
+    padding: 0 4px; border-radius: 99px; background: var(--accent); color: #fff;
+    display: inline-grid; place-items: center;
+  }
+  .tab-badge:empty { display: none; }
+
+  /* Tab Content Area */
+  .sb-body {
+    flex: 1; overflow-y: auto; padding: 12px 14px 16px;
+    display: flex; flex-direction: column; gap: 11px;
+  }
+  .tab-pane { display: none; flex-direction: column; gap: 11px; }
+  .tab-pane.active { display: flex; }
+
+  /* Cards inside sidebar */
+  .card {
+    background: var(--surface-solid); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 11px 12px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .card-title {
+    font-size: 12px; font-weight: 700; color: var(--text);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .card-state { font-size: 11px; font-weight: 600; color: var(--accent-text); }
+  .link-btn {
+    border: none; background: transparent; color: var(--accent-text);
+    font-family: var(--font); font-size: 11px; font-weight: 600;
+    padding: 2px 6px; border-radius: 5px; cursor: pointer;
+  }
+  .link-btn:hover { background: var(--accent-soft); }
+  .link-btn:disabled { opacity: .35; cursor: default; background: transparent; }
+
+  /* Presets */
+  .preset-row {
+    display: flex; flex-wrap: wrap; gap: 5px;
+  }
+  .chip-btn {
+    border: 1px solid var(--border); background: var(--surface-subtle); color: var(--text-2);
+    font-family: var(--font); font-size: 11.5px; font-weight: 500;
+    padding: 4px 9px; border-radius: 99px; cursor: pointer; transition: all .15s;
+  }
+  .chip-btn:hover { border-color: var(--accent-border); color: var(--text); background: var(--surface-hover); }
+  .chip-btn.active {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  }
+
+  /* Active filter pills */
+  #active-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+    padding: 8px 10px; border-radius: var(--radius-md);
+    background: var(--accent-soft); border: 1px solid var(--accent-border);
+  }
+  #active-bar.empty { display: none; }
+  .active-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--surface-solid); color: var(--text);
+    border: 1px solid var(--border); border-radius: 99px;
+    padding: 2px 7px 2px 9px; font-size: 11px; font-weight: 500;
+  }
+  .active-pill button {
+    border: none; background: none; color: var(--text-3); cursor: pointer;
+    padding: 0 2px; font-size: 13px; line-height: 1;
+  }
+  .active-pill button:hover { color: var(--fatal); }
+
+  /* Accordion Filter Cards */
+  details.acc {
+    background: var(--surface-solid); border: 1px solid var(--border);
+    border-radius: var(--radius-md); overflow: hidden;
+  }
+  details.acc > summary {
+    list-style: none; cursor: pointer; padding: 10px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    user-select: none; transition: background .15s;
+  }
+  details.acc > summary::-webkit-details-marker { display: none; }
+  details.acc > summary:hover { background: var(--surface-hover); }
+  .acc-left { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 12.5px; min-width: 0; }
+  .chev { transition: transform .2s var(--ease); color: var(--text-3); flex: none; }
+  details.acc[open] .chev { transform: rotate(90deg); }
+  .acc-body { padding: 2px 12px 11px; display: flex; flex-direction: column; gap: 3px; }
+
+  /* Filter option row */
+  .opt-row {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 4px 6px; margin: 0 -6px; border-radius: 7px;
+    cursor: pointer; transition: background .12s;
+  }
+  .opt-row:hover { background: var(--surface-hover); }
+  .opt-top { display: flex; align-items: center; gap: 7px; }
+  .opt-row input[type="checkbox"] {
+    accent-color: var(--accent); width: 14px; height: 14px; margin: 0; cursor: pointer; flex: none;
+  }
+  .opt-lbl { flex: 1; font-size: 12.5px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opt-cnt { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .opt-ksi { font-size: 10px; font-weight: 600; color: var(--serious); margin-left: 3px; }
+  .opt-only {
+    border: none; background: var(--accent-soft); color: var(--accent-text);
+    font-family: var(--font); font-size: 10px; font-weight: 700;
+    padding: 1px 6px; border-radius: 5px; cursor: pointer;
+    opacity: 0; transition: opacity .12s;
+  }
+  .opt-row:hover .opt-only, .opt-only:focus { opacity: 1; }
+  .opt-bar-wrap { height: 3px; background: var(--bar-bg); border-radius: 99px; overflow: hidden; margin-left: 21px; }
+  .opt-bar { height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s var(--ease); }
+
+  /* Date Controls */
+  .seg-group {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px;
+  }
+  .seg-group-3 { grid-template-columns: repeat(3, 1fr); }
+  .seg-group-2 { grid-template-columns: repeat(2, 1fr); }
+  .seg-btn {
+    border: 1px solid var(--border); background: var(--surface-subtle); color: var(--text-2);
+    font-family: var(--font); font-size: 11px; font-weight: 600;
+    padding: 5px 4px; border-radius: 7px; cursor: pointer; transition: all .15s;
+  }
+  .seg-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .seg-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .inp, .sel {
+    width: 100%; padding: 6px 8px; border-radius: 7px;
+    border: 1px solid var(--border-strong); background: var(--surface-subtle);
+    color: var(--text); font-family: var(--font); font-size: 12px;
+    outline: none; transition: border-color .15s;
+  }
+  .inp:focus, .sel:focus { border-color: var(--accent); }
+  .sel:disabled { opacity: .45; cursor: not-allowed; }
+  .sel-stack { display: flex; flex-direction: column; gap: 6px; }
+  .mini-label { font-size: 10.5px; font-weight: 600; color: var(--text-3); margin-bottom: 3px; display: block; }
+
+  /* Top 25 List */
+  .top-list-wrap { display: flex; flex-direction: column; gap: 3px; }
+  .top-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 9px; border-radius: 8px; cursor: pointer;
+    border: 1px solid transparent; transition: all .14s;
+  }
+  .top-row:hover, .top-row.hl {
+    background: var(--accent-soft); border-color: var(--accent-border);
+  }
+  .rank-num {
+    width: 24px; height: 24px; border-radius: 7px; flex: none;
+    background: var(--surface-subtle); border: 1px solid var(--border);
+    display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .top-row.top3 .rank-num { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .top-main { flex: 1; min-width: 0; }
+  .top-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-meta { font-size: 11px; color: var(--text-3); display: flex; align-items: center; gap: 5px; margin-top: 1px; }
+  .top-stat { text-align: right; flex: none; font-variant-numeric: tabular-nums; }
+  .top-stat-main { font-size: 13px; font-weight: 700; color: var(--text); }
+  .top-stat-sub { font-size: 10.5px; color: var(--text-3); }
+  .tag-hidden {
+    font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+    color: var(--accent-text); border: 1px dashed var(--accent); border-radius: 4px;
+    padding: 0 4px; line-height: 15px;
+  }
+  .tier-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+
+  /* Switch toggle */
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 6px 0; cursor: pointer;
+  }
+  .switch {
+    position: relative; width: 34px; height: 19px; flex: none;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; border-radius: 99px;
+    background: var(--border-strong); transition: .2s;
+  }
+  .slider::before {
+    content: ""; position: absolute; width: 15px; height: 15px; left: 2px; top: 2px;
+    border-radius: 50%; background: #fff; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(15px); }
+
+  /* Top Floating Chrome Bar (prevents overlap between search and toolbar at all widths) */
+  #top-bar {
+    position: fixed; top: 14px; right: 14px;
+    left: calc(var(--sidebar-w) + 28px);
+    z-index: 1000;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    pointer-events: none;
+    transition: left .32s var(--ease);
+  }
+  body.sb-collapsed #top-bar { left: 136px; }
+
+  #search-wrap {
+    flex: 1 1 260px; max-width: 410px; min-width: 190px;
+    pointer-events: auto;
+  }
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; border-radius: 12px;
+  }
+  .search-box svg { color: var(--text-3); flex: none; }
+  #search-input {
+    flex: 1; border: none; background: transparent; color: var(--text);
+    font-family: var(--font); font-size: 13px; font-weight: 500; outline: none;
+    min-width: 0;
+  }
+  #search-input::placeholder { color: var(--text-3); font-weight: 400; }
+  .kbd {
+    font-size: 10px; font-weight: 700; color: var(--text-3);
+    border: 1px solid var(--border-strong); border-radius: 5px;
+    padding: 1px 5px; background: var(--surface-subtle);
+  }
+  #search-clear {
+    border: none; background: var(--surface-hover); color: var(--text-2);
+    width: 20px; height: 20px; border-radius: 50%; cursor: pointer;
+    display: none; place-items: center; font-size: 12px; line-height: 1; flex: none;
+  }
+  #search-clear.show { display: grid; }
+  #search-results {
+    margin-top: 6px; border-radius: 12px; overflow: hidden;
+    max-height: 310px; overflow-y: auto; display: none;
+  }
+  #search-results.open { display: block; }
+  .sr-item {
+    padding: 9px 12px; display: flex; align-items: center; gap: 9px;
+    cursor: pointer; border-bottom: 1px solid var(--border); transition: background .12s;
+  }
+  .sr-item:last-child { border-bottom: none; }
+  .sr-item:hover, .sr-item.active { background: var(--accent-soft); }
+  .sr-name { font-size: 12.5px; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sr-sub { font-size: 11px; color: var(--text-3); white-space: nowrap; }
+  .sr-empty { padding: 14px; text-align: center; color: var(--text-3); font-size: 12px; }
+
+  /* Top-Right Toolbar */
+  #toolbar {
+    display: flex; align-items: center; gap: 6px; flex: none;
+    pointer-events: auto;
+  }
+  .tb-group {
+    display: flex; align-items: center; padding: 4px; border-radius: 11px; gap: 2px;
+  }
+  .tb-btn {
+    border: none; background: transparent; color: var(--text-2);
+    height: 32px; padding: 0 9px; border-radius: 8px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--font); font-size: 12px; font-weight: 600; transition: all .15s;
+  }
+  .tb-btn:hover { background: var(--surface-hover); color: var(--text); }
+  .tb-btn.active { background: var(--accent-soft); color: var(--accent-text); }
+  .tb-btn.icon-only { width: 32px; padding: 0; justify-content: center; }
+
+  /* Popovers (Layers & Basemap) */
+  .popover {
+    position: fixed; top: 58px; right: 14px; width: 292px; z-index: 1005;
+    border-radius: var(--radius-lg); padding: 13px 14px;
+    display: none; flex-direction: column; gap: 10px;
+    animation: popIn .16s var(--ease);
+  }
+  .popover.open { display: flex; }
+  @keyframes popIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+  .pop-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--text-3); display: flex; align-items: center; justify-content: space-between;
+  }
+  .layer-sub {
+    padding: 6px 8px 4px 10px; margin-top: 2px; border-left: 2px solid var(--border-strong);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .range-row { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-2); }
+  .range-row label { width: 52px; flex: none; }
+  .range-row input[type=range] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+  .range-row span { width: 28px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-3); }
+
+  .bm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .bm-opt {
+    border: 1.5px solid var(--border); border-radius: 9px; padding: 9px 10px;
+    background: var(--surface-subtle); cursor: pointer; text-align: left;
+    transition: all .15s; color: var(--text); font-family: var(--font);
+  }
+  .bm-opt:hover { border-color: var(--accent-border); background: var(--surface-hover); }
+  .bm-opt.active { border-color: var(--accent); background: var(--accent-soft); }
+  .bm-opt-name { font-size: 12px; font-weight: 700; display: block; }
+  .bm-opt-desc { font-size: 10.5px; color: var(--text-3); display: block; margin-top: 1px; }
+
+  /* Floating Bottom-Right Legend */
+  #legend-box {
+    position: fixed; right: 14px; bottom: 26px; z-index: 990;
+    border-radius: var(--radius-md); padding: 10px 12px; min-width: 196px; max-width: 248px;
+    font-size: 11.5px;
+  }
+  .leg-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--text-3); cursor: pointer; user-select: none;
+  }
+  .leg-body { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  #legend-box.collapsed .leg-body { display: none; }
+  .leg-row { display: flex; align-items: center; gap: 7px; color: var(--text-2); }
+  .leg-ramp {
+    height: 7px; border-radius: 99px; width: 100%;
+    background: linear-gradient(90deg, #2c7bb6, #00a6ca, #90eb9d, #f9d057, #d7191c);
+  }
+  .leg-ramp-lbl { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-3); margin-top: 2px; }
+
+  /* Analytics Charts */
+  .chart-bars-v {
+    display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px;
+    align-items: end; height: 92px; padding-top: 14px;
+  }
+  .vbar-col {
+    display: flex; flex-direction: column; align-items: center; height: 100%;
+    justify-content: flex-end; gap: 3px; cursor: pointer;
+  }
+  .vbar-track {
+    width: 100%; flex: 1; display: flex; align-items: flex-end; justify-content: center;
+    background: var(--bar-bg); border-radius: 4px 4px 2px 2px; overflow: hidden;
+  }
+  .vbar-fill {
+    width: 100%; background: var(--accent); border-radius: 4px 4px 0 0;
+    transition: height .3s var(--ease), background .15s; min-height: 2px;
+  }
+  .vbar-col:hover .vbar-fill, .vbar-col.active .vbar-fill { background: var(--serious); opacity: 1 !important; }
+  .vbar-lbl { font-size: 9.5px; font-weight: 600; color: var(--text-3); }
+  .vbar-val { font-size: 9px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  .chart-bars-dow { grid-template-columns: repeat(7, 1fr); gap: 6px; height: 82px; }
+
+  .hbar-list { display: flex; flex-direction: column; gap: 7px; }
+  .hbar-item { display: flex; flex-direction: column; gap: 3px; cursor: pointer; padding: 3px 5px; margin: 0 -5px; border-radius: 6px; transition: background .12s; }
+  .hbar-item:hover { background: var(--surface-hover); }
+  .hbar-item.active { background: var(--accent-soft); }
+  .hbar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11.5px; }
+  .hbar-track { position: relative; height: 7px; background: var(--bar-bg); border-radius: 99px; overflow: visible; }
+  .hbar-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width .3s var(--ease); }
+  .hbar-ref {
+    position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px;
+    background: var(--text); opacity: .7; pointer-events: none;
+  }
+  .bench-note {
+    font-size: 10.5px; color: var(--text-3); margin-top: 7px; padding-top: 6px;
+    border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .bench-tick { display: inline-block; width: 2px; height: 9px; background: var(--text); opacity: .7; vertical-align: -1px; margin-right: 4px; }
+
+  /* Rank map markers */
+  .rank {
+    position: absolute; left: 0; transform: translateX(-50%);
+    font: 800 11.5px/1 var(--font); color: var(--rank-text);
+    white-space: nowrap; text-shadow: var(--rank-halo);
+    pointer-events: auto; cursor: pointer; transition: transform .15s;
+  }
+  .rank.hl {
+    display: block !important; font-size: 14px !important;
+    color: var(--accent-text) !important; transform: translateX(-50%) scale(1.12);
+  }
+
+  /* Custom Leaflet Popup & Tooltip Styling */
+  .leaflet-popup-content-wrapper {
+    background: var(--surface-solid) !important; color: var(--text) !important;
+    border: 1px solid var(--border-strong) !important; border-radius: 12px !important;
+    box-shadow: var(--shadow-lg) !important; padding: 0 !important;
+  }
+  .leaflet-popup-content { margin: 0 !important; font-family: var(--font) !important; font-size: 12.5px !important; line-height: 1.45 !important; }
+  .leaflet-popup-tip { background: var(--surface-solid) !important; border: 1px solid var(--border-strong); }
+  .leaflet-popup-close-button { color: var(--text-3) !important; top: 8px !important; right: 8px !important; font-size: 18px !important; }
+  .leaflet-tooltip {
+    background: var(--surface-solid) !important; color: var(--text) !important;
+    border: 1px solid var(--border-strong) !important; border-radius: 8px !important;
+    box-shadow: var(--shadow-md) !important; font-family: var(--font) !important;
+    font-size: 12px !important; padding: 6px 9px !important;
+  }
+  .leaflet-tooltip-top::before { border-top-color: var(--surface-solid) !important; }
+  .leaflet-tooltip-bottom::before { border-bottom-color: var(--surface-solid) !important; }
+  .leaflet-control-attribution {
+    background: var(--surface) !important; color: var(--text-3) !important;
+    font-size: 10px !important; backdrop-filter: blur(8px);
+  }
+  .leaflet-control-attribution a { color: var(--accent-text) !important; }
+
+  /* Popup inner cards */
+  .pop-card { padding: 12px 14px; min-width: 245px; max-width: 300px; }
+  .pop-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
+    padding: 2px 8px; border-radius: 99px; margin-bottom: 6px;
+  }
+  .pop-badge.fatal { background: var(--fatal-soft); color: var(--fatal); }
+  .pop-badge.serious { background: var(--serious-soft); color: var(--serious); }
+  .pop-badge.loc { background: var(--accent-soft); color: var(--accent-text); }
+  .pop-badge.crash { background: rgba(43, 147, 72, 0.14); color: var(--green); }
+  .pop-loc { font-size: 13.5px; font-weight: 700; color: var(--text); margin-bottom: 2px; padding-right: 16px; }
+  .pop-dt { font-size: 11.5px; color: var(--text-3); margin-bottom: 9px; }
+  .pop-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px;
+    padding: 8px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  }
+  .pop-kv { display: flex; flex-direction: column; }
+  .pop-kv.full { grid-column: 1 / -1; }
+  .pop-k { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+  .pop-v { font-size: 12px; font-weight: 600; color: var(--text); }
+  .pop-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; }
+  .sv-link {
+    display: inline-flex; align-items: center; gap: 5px;
+    text-decoration: none; font-size: 12px; font-weight: 600;
+    color: var(--accent-text); padding: 4px 9px; border-radius: 7px;
+    background: var(--accent-soft); transition: background .15s;
+  }
+  .sv-link:hover { background: var(--accent); color: #fff; }
+  .pop-case { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  /* Toast notification */
+  #toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+    z-index: 2000; padding: 8px 15px; border-radius: 99px;
+    background: var(--text); color: var(--surface-solid);
+    font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none;
+    transition: all .22s var(--ease); box-shadow: var(--shadow-lg);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Responsive */
+  @media (max-width: 1080px) {
+    .tb-btn span.lbl { display: none; }
+    .tb-btn { padding: 0 8px; }
+  }
+  @media (max-width: 860px) {
+    :root { --sidebar-w: min(350px, calc(100vw - 24px)); }
+    #top-bar, body.sb-collapsed #top-bar {
+      left: 14px; right: 14px; top: 14px;
+      flex-direction: column; align-items: stretch; gap: 8px;
+    }
+    #toolbar { order: -1; align-self: flex-end; }
+    #search-wrap { order: 1; max-width: none; width: 100%; }
+    body:not(.sb-collapsed) #top-bar { opacity: 0; pointer-events: none; }
+    #legend-box { display: none; }
+    .popover { top: 60px; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<!-- Reopen Sidebar Floating Button -->
+<button id="reopen-btn" class="glass" type="button" title="Open panel ([)">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  <span>Explorer</span>
+</button>
+
+<!-- Main Left Sidebar -->
+<aside id="sidebar" class="glass" aria-label="Crash map controls">
+  <div class="sb-head">
+    <div class="sb-brand">
+      <div class="sb-logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>
+      </div>
+      <div>
+        <div class="sb-title">Crashes in Lincoln, __YEAR__</div>
+        <div class="sb-sub">Vision Zero Interactive Explorer</div>
+      </div>
+    </div>
+    <button id="collapse-btn" class="icon-btn" type="button" title="Collapse sidebar ([)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+  </div>
+
+  <!-- Live KPI Strip -->
+  <div class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-label"><span>Mapped Crashes</span><span id="kpi-pct">100%</span></div>
+      <div class="kpi-val" id="kpi-total">__N_MAPPED__</div>
+      <div class="kpi-sub" id="kpi-sub">All __YEAR__ mapped crashes</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label"><span>KSI Crashes</span><span id="kpi-rate">__KSI_RATE__</span></div>
+      <div class="kpi-val" id="kpi-ksi">__N_KSI__</div>
+      <div class="kpi-badges">
+        <span class="pill-mini pill-fatal"><span class="dot-xs" style="background:var(--fatal-dot)"></span><span id="kpi-fatal">__N_FATAL__</span> Fatal</span>
+        <span class="pill-mini pill-serious"><span class="dot-xs" style="background:var(--serious-dot)"></span><span id="kpi-serious">__N_SERIOUS__</span> Inj.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Layer Toggles (always 1-click visible) -->
+  <div class="layer-bar" id="layer-bar" role="group" aria-label="Quick map layer toggles">
+    <button class="lyr-pill active" data-lyr="heat" type="button" title="Toggle Crash Density Heat Map"><span class="dot-xs" style="background:#ef4444"></span>Heat</button>
+    <button class="lyr-pill active" data-lyr="ksi" type="button" title="Toggle KSI Crash Markers"><span class="dot-xs" style="background:var(--serious-dot)"></span>KSI</button>
+    <button class="lyr-pill" data-lyr="top" type="button" title="Toggle Top Crash Location Bubbles"><span class="dot-xs" style="background:var(--accent)"></span><span id="top-pill-lbl">Top 25</span></button>
+    <button class="lyr-pill" data-lyr="hrn" type="button" title="Toggle High Risk Network Tiers"><span class="dot-xs" style="background:var(--hrn-high)"></span>HRN</button>
+    <button class="lyr-pill" data-lyr="dots" type="button" title="Toggle Individual Crash Dots"><span class="dot-xs" style="background:var(--green)"></span>Dots</button>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="filters" type="button">Filters <span class="tab-badge" id="badge-filters"></span></button>
+    <button class="tab-btn" data-tab="top25" type="button">Hotspots</button>
+    <button class="tab-btn" data-tab="analytics" type="button">Charts</button>
+    <button class="tab-btn" data-tab="about" type="button">About</button>
+  </nav>
+
+  <!-- Scrollable Content -->
+  <div class="sb-body">
+
+    <!-- FILTERS TAB -->
+    <section class="tab-pane active" id="pane-filters">
+      <div class="card">
+        <div class="card-head" style="margin-bottom:7px">
+          <span class="card-title">Quick Presets</span>
+          <button id="reset-all" class="link-btn" type="button" disabled>Reset all</button>
+        </div>
+        <div class="preset-row" id="presets">
+          <button class="chip-btn active" data-preset="all" type="button">All __YEAR__</button>
+          <button class="chip-btn" data-preset="ksi" type="button">KSI Only</button>
+          <button class="chip-btn" data-preset="vru" type="button">Ped / Bike / Scooter</button>
+          <button class="chip-btn" data-preset="moto" type="button">Motorcycles</button>
+          <button class="chip-btn" data-preset="rush" type="button">Rush Hours</button>
+          <button class="chip-btn" data-preset="dark" type="button">Night / Dark</button>
+          <button class="chip-btn" data-preset="weather" type="button">Rain / Snow</button>
+          <button class="chip-btn" data-preset="highrisk" type="button">High-Risk Corridors</button>
+        </div>
+      </div>
+
+      <div id="active-bar" class="empty"></div>
+
+      <!-- Date & Day Type Filter -->
+      <details class="acc" open id="acc-date">
+        <summary>
+          <span class="acc-left">
+            <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+            <span>Date &amp; Day Type</span>
+            <span class="card-state" id="date-state"></span>
+          </span>
+          <button id="date-reset" class="link-btn" type="button">Reset</button>
+        </summary>
+        <div class="acc-body">
+          <div class="seg-group" id="qtr-btns">
+            <button class="seg-btn active" data-qtr="" type="button">All</button>
+            <button class="seg-btn" data-qtr="1" type="button">Q1</button>
+            <button class="seg-btn" data-qtr="2" type="button">Q2</button>
+            <button class="seg-btn" data-qtr="3" type="button">Q3</button>
+            <button class="seg-btn" data-qtr="4" type="button">Q4</button>
+          </div>
+          <div class="seg-group seg-group-3" id="dow-btns">
+            <button class="seg-btn active" data-dow="all" type="button">All Days</button>
+            <button class="seg-btn" data-dow="weekday" type="button">Weekdays</button>
+            <button class="seg-btn" data-dow="weekend" type="button">Weekends</button>
+          </div>
+          <div class="sel-stack">
+            <select id="month" class="sel"><option value="">All months of __YEAR__</option></select>
+            <select id="week" class="sel" disabled><option value="">All weeks</option></select>
+            <select id="day" class="sel" disabled><option value="">All days</option></select>
+          </div>
+          <div class="field-grid">
+            <div><label class="mini-label" for="date-from">From</label><input id="date-from" class="inp" type="date" min="__YEAR__-01-01" max="__YEAR__-12-31" /></div>
+            <div><label class="mini-label" for="date-to">To</label><input id="date-to" class="inp" type="date" min="__YEAR__-01-01" max="__YEAR__-12-31" /></div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Dynamic Checkbox Groups (Severity, Mode, Light, Time, Weather, HRN Tier) -->
+      <div id="filter-groups" style="display:flex;flex-direction:column;gap:10px"></div>
+    </section>
+
+    <!-- HOTSPOTS / TOP N TAB -->
+    <section class="tab-pane" id="pane-top25">
+      <div class="card">
+        <label class="switch-row" style="padding:0 0 8px;border-bottom:1px solid var(--border);margin-bottom:8px">
+          <div>
+            <div class="card-title" id="top-toggle-title">Show Top 25 Bubbles on Map</div>
+            <div style="font-size:11px;color:var(--text-3)">Toggle ranked markers &amp; rank labels</div>
+          </div>
+          <span class="switch"><input id="top-layer-toggle" type="checkbox" /><span class="slider"></span></span>
+        </label>
+        <div class="seg-group seg-group-2" id="rank-mode-btns" style="margin-bottom:6px">
+          <button class="seg-btn active" data-rank="count" type="button">By Crash Count</button>
+          <button class="seg-btn" data-rank="excess" type="button">Above Expected</button>
+        </div>
+        <div class="seg-group seg-group-3" id="top-n-btns" style="margin-bottom:6px">
+          <button class="seg-btn" data-topn="10" type="button">Top 10</button>
+          <button class="seg-btn active" data-topn="25" type="button">Top 25</button>
+          <button class="seg-btn" data-topn="50" type="button">Top 50</button>
+        </div>
+        <div id="top-note" style="font-size:11px;color:var(--text-3)"></div>
+
+        <div id="excess-info" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text-2)">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+            <span style="width:11px;height:11px;border-radius:50%;background:rgba(37,99,235,.5);border:1.5px solid #2563eb;display:inline-block"></span>
+            Also in Top 25 by crash count
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="width:11px;height:11px;border-radius:50%;background:rgba(37,99,235,.15);border:1.5px dashed #2563eb;display:inline-block"></span>
+            <b>Hidden risk:</b> not in Top 25 by raw count
+          </div>
+          <details style="margin-top:6px">
+            <summary style="cursor:pointer;font-weight:600;color:var(--accent-text)">How is "expected" modeled?</summary>
+            <p style="margin:5px 0 0;color:var(--text-3)">Each intersection is compared with others sharing the same traffic control (signal, stop/yield, or roundabout) and similar ADT using a <i>Highway Safety Manual</i> safety performance function fit across all __NRATED_FMT__ rated intersections (ADT &gt; 2,500/day). The bold <b>+excess</b> value is the Empirical Bayes estimate above expected, shrinking noisy small counts at quiet sites toward expectation.</p>
+          </details>
+        </div>
+      </div>
+
+      <div class="card" style="padding:8px">
+        <div id="top-title" style="font-size:12px;font-weight:700;padding:2px 6px 6px;color:var(--text-2)">Top 25 locations</div>
+        <div id="top-rows" class="top-list-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ANALYTICS TAB -->
+    <section class="tab-pane" id="pane-analytics">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">KSI Share by Mode</span>
+          <span style="font-size:10.5px;color:var(--text-3)">Click row to isolate</span>
+        </div>
+        <div id="chart-ksi-mode" class="hbar-list"></div>
+        <div class="bench-note">
+          <span><span class="bench-tick"></span>Vision Zero 2014–23 baseline</span>
+          <span id="chart-ksi-mode-note"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Top Streets (Corridors)</span>
+          <span id="chart-streets-note" style="font-size:10.5px;color:var(--text-3)">Click to filter</span>
+        </div>
+        <div id="chart-streets" class="hbar-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Monthly Trend (__YEAR__)</span>
+          <span style="font-size:10.5px;color:var(--text-3)">Click bar to filter</span>
+        </div>
+        <div id="chart-months" class="chart-bars-v"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Day of Week</span>
+          <span id="chart-dow-note" style="font-size:10.5px;color:var(--text-3)">Click bar to isolate</span>
+        </div>
+        <div id="chart-dow" class="chart-bars-v chart-bars-dow"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Time of Day</span>
+          <span style="font-size:10.5px;color:var(--text-3)">Click row to isolate</span>
+        </div>
+        <div id="chart-time" class="hbar-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">High Risk Network Share</span>
+          <span style="font-size:10.5px;color:var(--text-3)">Click row to isolate</span>
+        </div>
+        <div id="chart-hrn" class="hbar-list"></div>
+      </div>
+    </section>
+
+    <!-- ABOUT TAB -->
+    <section class="tab-pane" id="pane-about">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:8px">High Risk Network Scoring (0–8)</div>
+        <div style="font-size:11.5px;color:var(--text-2);display:flex;flex-direction:column;gap:7px">
+          <p style="margin:0">Each location is scored on systemic risk factors independent of crash history, adapted from the <b>Safe Streets Lincoln Vision Zero Action Plan</b>:</p>
+          <div style="background:var(--surface-subtle);padding:8px 10px;border-radius:8px;display:flex;flex-direction:column;gap:5px;font-size:11px">
+            <div><b>Road Type (0–3):</b> Local 0 · Collector 1 · Major 2 · Major/Major or Expressway 3</div>
+            <div><b>Traffic ADT (0–3):</b> &lt;5k: 0 · 5k–15k: 1 · 15k–30k: 2 · 30k+: 3</div>
+            <div><b>Intersection Control (0–2):</b> Signal 2 · Stop/Yield/None 1 · Roundabout 0</div>
+            <div><b>Segment Lanes (0–2):</b> 4+ lanes 2 · 2 lanes w/ left turn 1 · 2 lanes/one-way 0</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11px;font-weight:600">
+            <span><span class="tier-dot" style="background:var(--hrn-high)"></span> High (6–8)</span>
+            <span><span class="tier-dot" style="background:var(--hrn-mod)"></span> Moderate (3–5)</span>
+            <span><span class="tier-dot" style="background:var(--hrn-low);border:1px solid var(--hrn-low-edge)"></span> Low (0–2)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="font-size:11.5px;color:var(--text-2);display:flex;flex-direction:column;gap:8px">
+        <div class="card-title">Data &amp; Methodology</div>
+        <p style="margin:0"><b>Data:</b> City of Lincoln crash records for Jan 1 – Dec 31, __YEAR__: __N_TOTAL__ total crashes. __N_MAPPED__ have usable coordinates and are mapped; __N_DROPPED__ count in citywide totals but lack mappable coordinates. Severity counts may be updated post-report.</p>
+        <p style="margin:0"><b>KSI Crashes:</b> Crashes in which at least one person was killed (__N_FATAL__) or suspected seriously injured (__N_SERIOUS__). Every count on this map counts <i>crashes</i>, not people.</p>
+        <p style="margin:0"><b>Filters &amp; Models:</b> Filters update the heat map, individual dots, KSI markers, analytics charts, and Top 25 by crash count. The High Risk Network layer and traffic-adjusted Empirical Bayes excess ranking describe full-year __YEAR__ risk.</p>
+        <p style="margin:0"><b>Traffic (ADT):</b> Values originate from the crash dataset. Which street they describe at an intersection is being confirmed with the City; intersections with rounded values &le; 2,500 vehicles/day are excluded from excess-crash modeling.</p>
+        <p style="margin:0;padding-top:6px;border-top:1px solid var(--border);color:var(--text-3)">
+          Prepared by <b>Cooper Malone, Linda Ngo, and Sophia Thompson</b> · MATH 435, University of Nebraska–Lincoln. Generated __GENERATED__.<br>
+          Shortcuts: <span class="kbd">/</span> Search · <span class="kbd">T</span> Theme · <span class="kbd">R</span> Reset view · <span class="kbd">[</span> Sidebar · <span class="kbd">Esc</span> Close
+        </p>
+      </div>
+    </section>
+
+  </div>
+</aside>
+
+<!-- Non-overlapping Top Bar: Fuzzy Search + Map Toolbar -->
+<div id="top-bar">
+  <div id="search-wrap">
+    <div class="search-box glass">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search-input" type="text" placeholder="Search street or intersection (e.g. 27th O, Pine Lake)..." autocomplete="off" spellcheck="false" />
+      <button id="search-clear" type="button" title="Clear search">&times;</button>
+      <span class="kbd" id="search-kbd">/</span>
+    </div>
+    <div id="search-results" class="glass"></div>
+  </div>
+
+  <div id="toolbar">
+    <div class="tb-group glass">
+      <button id="btn-layers" class="tb-btn" type="button" title="Map layers & heat settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span class="lbl">Layers</span>
+      </button>
+      <button id="btn-basemap" class="tb-btn" type="button" title="Switch basemap">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        <span class="lbl">Map</span>
+      </button>
+      <button id="btn-export" class="tb-btn" type="button" title="Export filtered crashes as CSV">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="lbl">CSV</span>
+      </button>
+      <button id="btn-share" class="tb-btn" type="button" title="Copy shareable / bookmarkable link to current view">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span class="lbl">Share</span>
+      </button>
+    </div>
+
+    <div class="tb-group glass">
+      <button id="btn-theme" class="tb-btn icon-only" type="button" title="Toggle Light / Dark theme (T)">
+        <svg id="ico-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg id="ico-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+      <button id="btn-zoom-in" class="tb-btn icon-only" type="button" title="Zoom in">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button id="btn-zoom-out" class="tb-btn icon-only" type="button" title="Zoom out">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button id="btn-home" class="tb-btn icon-only" type="button" title="Reset map view (R)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Layers Popover -->
+<div id="pop-layers" class="popover glass">
+  <div class="pop-title"><span>Map Layers</span><button class="link-btn" id="close-layers" type="button">Done</button></div>
+
+  <div>
+    <label class="switch-row">
+      <span style="font-weight:600">Crash Density (Heat Map)</span>
+      <span class="switch"><input id="lyr-heat" type="checkbox" checked /><span class="slider"></span></span>
+    </label>
+    <div class="layer-sub" id="heat-controls">
+      <div class="range-row"><label>Radius</label><input id="heat-rad" type="range" min="4" max="24" value="9" /><span id="heat-rad-v">9</span></div>
+      <div class="range-row"><label>Blur</label><input id="heat-blur" type="range" min="4" max="26" value="11" /><span id="heat-blur-v">11</span></div>
+      <div class="range-row"><label>Intensity</label><input id="heat-op" type="range" min="15" max="100" value="40" /><span id="heat-op-v">40%</span></div>
+    </div>
+  </div>
+
+  <label class="switch-row">
+    <span style="font-weight:600">KSI Crashes (Fatal &amp; Serious)</span>
+    <span class="switch"><input id="lyr-ksi" type="checkbox" checked /><span class="slider"></span></span>
+  </label>
+
+  <label class="switch-row">
+    <span style="font-weight:600" id="lyr-top-lbl">Top 25 Crash Locations</span>
+    <span class="switch"><input id="lyr-top" type="checkbox" /><span class="slider"></span></span>
+  </label>
+
+  <div>
+    <label class="switch-row">
+      <span style="font-weight:600">High Risk Network Tiers</span>
+      <span class="switch"><input id="lyr-hrn" type="checkbox" /><span class="slider"></span></span>
+    </label>
+    <div class="layer-sub" id="hrn-sub" style="display:none">
+      <div style="display:flex;gap:10px;font-size:11.5px">
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" class="hrn-vis" value="2" checked /> High</label>
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" class="hrn-vis" value="1" checked /> Mod</label>
+        <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" class="hrn-vis" value="0" checked /> Low</label>
+      </div>
+    </div>
+  </div>
+
+  <label class="switch-row">
+    <div>
+      <div style="font-weight:600">Individual Crash Dots</div>
+      <div style="font-size:10.5px;color:var(--text-3)">Canvas-accelerated · click for details</div>
+    </div>
+    <span class="switch"><input id="lyr-dots" type="checkbox" /><span class="slider"></span></span>
+  </label>
+</div>
+
+<!-- Basemap Popover -->
+<div id="pop-basemap" class="popover glass">
+  <div class="pop-title"><span>Basemap Style</span><button class="link-btn" id="close-basemap" type="button">Done</button></div>
+  <div class="bm-grid" id="bm-grid">
+    <button class="bm-opt active" data-bm="auto" type="button">
+      <span class="bm-opt-name">Auto Sync</span>
+      <span class="bm-opt-desc">Matches Light / Dark</span>
+    </button>
+    <button class="bm-opt" data-bm="light" type="button">
+      <span class="bm-opt-name">Positron Light</span>
+      <span class="bm-opt-desc">Clean neutral canvas</span>
+    </button>
+    <button class="bm-opt" data-bm="dark" type="button">
+      <span class="bm-opt-name">Dark Matter</span>
+      <span class="bm-opt-desc">High-contrast night</span>
+    </button>
+    <button class="bm-opt" data-bm="streets" type="button">
+      <span class="bm-opt-name">Voyager Streets</span>
+      <span class="bm-opt-desc">Detailed road labels</span>
+    </button>
+    <button class="bm-opt" data-bm="esri_gray" type="button">
+      <span class="bm-opt-name">Esri Light Gray</span>
+      <span class="bm-opt-desc">Minimal gray canvas</span>
+    </button>
+    <button class="bm-opt" data-bm="satellite" type="button">
+      <span class="bm-opt-name">Satellite</span>
+      <span class="bm-opt-desc">Esri aerial imagery</span>
+    </button>
+  </div>
+</div>
+
+<!-- Floating Bottom-Right Legend -->
+<div id="legend-box" class="glass">
+  <div class="leg-head" id="leg-toggle">
+    <span>Map Legend</span>
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="leg-body" id="leg-body"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== GENERATED DATA FROM 2025CrashData.xlsx ====================
+  // crashes: [lat, lon, mode, iso_date, loc, lockey, is_ksi, severity, light, time, hrn_tier, weather, case_no, street_i]
+  const CRASHES = __CRASHES__;
+  // places: lockey -> [name, lat, lon, kind_idx(0=intersection,1=road segment), adt, tier_idx(0=Low,1=Mod,2=High), score, rank_order, total_crashes, total_ksi]
+  const PLACES = __PLACES__;
+  // adjusted: [lockey, n, ksi, expected, eb_excess, control, group] (top 50)
+  const ADJUSTED = __ADJUSTED__;
+  // rated: lockey -> [expected, rank, control, eb_excess]
+  const RATED = __RATED__;
+  // ksi: [lat, lon, is_fatal, mode, iso_date, light, time, loc, dt_str, type, ped_action, light_raw, weather_raw, road, hrn_text, case_no, tier_idx, weather_idx, street_i]
+  const KSI = __KSI__;
+  const GROUPS = __GROUPS__;
+  const STREETS = __STREETS__;
+  const CITY_MODE_PCT = __CITY_MODE_PCT__;
+  const YEAR = __YEAR__;
+  const NRATED = __NRATED__;
+  const CENTER = __CENTER__;
+  const HOME = __HOME__;
+  const LABEL_ALL_ZOOM = __LABEL_ALL_ZOOM__;
+
+  const TIERS = ['Low', 'Moderate', 'High', 'Unscored'];
+  const KINDS = ['intersection', 'road segment'];
+  const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const DOW_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const G = Object.fromEntries(GROUPS.map(g => [g.id, g]));
+
+  // Precompute day-of-week & month for fast filtering and charts
+  const CRASH_META = CRASHES.map(c => {
+    const parts = c[3].split('-');
+    const mo = +parts[1] - 1, dy = +parts[2];
+    const dow = new Date(Date.UTC(YEAR, mo, dy)).getUTCDay();
+    return { mo, dow, isWknd: dow === 0 || dow === 6 };
+  });
+  const KSI_META = KSI.map(k => {
+    const parts = k[4].split('-');
+    const mo = +parts[1] - 1, dy = +parts[2];
+    const dow = new Date(Date.UTC(YEAR, mo, dy)).getUTCDay();
+    return { mo, dow, isWknd: dow === 0 || dow === 6 };
+  });
+
+  // Searchable location index (sorted busiest first) + O(1) lookup by LOCKEY
+  const SEARCH_PLACES = Object.entries(PLACES)
+    .map(([k, p]) => ({
+      key: k, name: p[0], lat: p[1], lon: p[2], kind: KINDS[p[3]],
+      adt: p[4], tier: p[5], score: p[6], order: p[7], n: p[8], ksi: p[9],
+      lower: p[0].toLowerCase(), tokens: p[0].toLowerCase().split(/[\s&()/-]+/).filter(Boolean)
+    }))
+    .sort((a, b) => b.n - a.n || a.order - b.order);
+  const SEARCH_BY_KEY = Object.fromEntries(SEARCH_PLACES.map(p => [p.key, p]));
+
+  // ==================== HELPERS ====================
+  const $ = id => document.getElementById(id);
+  const stop = e => { e.preventDefault(); e.stopPropagation(); };
+  const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const utc = (y, mo, d) => new Date(Date.UTC(y, mo, d));
+  const iso = d => d.toISOString().slice(0, 10);
+  const fmt = (d, opts) => d.toLocaleDateString('en-US', { timeZone: 'UTC', ...opts });
+  const plural = (n, w) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 'es'}`;
+  const svUrl = (lat, lon) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`;
+  const svLink = (lat, lon, label = 'Street View ↗') => `<a class="sv-link" href="${svUrl(lat, lon)}" target="_blank" rel="noopener">${label}</a>`;
+
+  let toastTimer;
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  // ==================== MAP & BASEMAPS ====================
+  const map = L.map('map', {
+    center: CENTER,
+    zoom: 12,
+    zoomControl: false
+  });
+
+  map.createPane('hrnPane').style.zIndex = 410;
+  map.createPane('dotsPane').style.zIndex = 420;
+  map.createPane('topPane').style.zIndex = 450;
+  map.createPane('ksiPane').style.zIndex = 480;
+
+  // Dedicated renderers per pane: Canvas with 5px click tolerance for dense layers,
+  // crisp SVG for Top 25 bubbles and KSI markers so every dot is effortlessly clickable.
+  const hrnRenderer = L.canvas({ pane: 'hrnPane', padding: 0.5, tolerance: 5 });
+  const dotsRenderer = L.canvas({ pane: 'dotsPane', padding: 0.5, tolerance: 5 });
+  const topRenderer = L.svg({ pane: 'topPane' });
+  const ksiRenderer = L.svg({ pane: 'ksiPane' });
+  const markHandled = e => { if (e && e.originalEvent) e.originalEvent._crashMarkerClick = true; };
+
+  const CARTO_KEY = 'cb1_5hqw_1_a4796e4505d653042bc429b4';
+  const CARTO_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
+  const BASEMAPS = {
+    light: L.tileLayer(`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${CARTO_KEY}`, {
+      attribution: CARTO_ATTR, subdomains: 'abcd', maxZoom: 19
+    }),
+    dark: L.tileLayer(`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=${CARTO_KEY}`, {
+      attribution: CARTO_ATTR, subdomains: 'abcd', maxZoom: 19
+    }),
+    streets: L.tileLayer(`https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${CARTO_KEY}`, {
+      attribution: CARTO_ATTR, subdomains: 'abcd', maxZoom: 19
+    }),
+    esri_gray: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri', maxZoom: 16
+    }),
+    satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri', maxZoom: 19
+    })
+  };
+
+  let currentBasemapMode = 'auto';
+  let activeTileLayer = null;
+
+  function applyBasemap() {
+    const theme = document.documentElement.getAttribute('data-theme');
+    const targetKey = currentBasemapMode === 'auto' ? (theme === 'dark' ? 'dark' : 'light') : currentBasemapMode;
+    const next = BASEMAPS[targetKey];
+    if (activeTileLayer === next) return;
+    if (activeTileLayer) map.removeLayer(activeTileLayer);
+    next.addTo(map);
+    next.bringToBack();
+    activeTileLayer = next;
+  }
+
+  // ==================== THEME MANAGEMENT ====================
+  function setTheme(theme, silent) {
+    document.documentElement.setAttribute('data-theme', theme);
+    const isDark = theme === 'dark';
+    $('ico-moon').style.display = isDark ? 'none' : 'block';
+    $('ico-sun').style.display = isDark ? 'block' : 'none';
+    applyBasemap();
+    refreshKsiStyles();
+    if (map.hasLayer(hrnLayer)) buildHrnLayer();
+    if (map.hasLayer(topLayer)) drawTopLocations(lastFiltered);
+    if (map.hasLayer(dotsLayer)) rebuildDotsLayer();
+    updateLegend();
+    try { localStorage.setItem('lincoln_crash_theme', theme); } catch (_) {}
+    syncHash();
+    if (!silent) toast(isDark ? 'Dark theme enabled' : 'Light theme enabled');
+  }
+
+  const savedTheme = (() => { try { return localStorage.getItem('lincoln_crash_theme'); } catch (_) { return null; } })();
+
+  // ==================== MAP LAYERS ====================
+  // Calibrated to Lincoln's 6,611-crash spatial density: at citywide zoom 12,
+  // maxZoom ~17.5 reserves red for true top-decile hotspots while keeping
+  // moderate corridors blue/cyan/green/yellow, and adapts down for small filters.
+  function autoHeatMaxZoom(count) {
+    const ratio = Math.max(1, count) / CRASHES.length;
+    return Math.max(12, Math.min(17.5, 17.5 + Math.log2(ratio) * 0.85));
+  }
+
+  const heatLayer = L.heatLayer([], {
+    minOpacity: 0.24, maxZoom: 17.5, max: 1.0, radius: 9, blur: 11,
+    gradient: { 0.2: '#2c7bb6', 0.4: '#00a6ca', 0.6: '#90eb9d', 0.8: '#f9d057', 1.0: '#d7191c' }
+  }).addTo(map);
+
+  const ksiLayer = L.featureGroup().addTo(map);
+  const topLayer = L.featureGroup();
+  const hrnLayer = L.featureGroup();
+  const dotsLayer = L.featureGroup();
+
+  let shownFatal = 0, shownSerious = 0;
+
+  function ksiPopupHtml(k) {
+    const isFatal = k[2] === 1;
+    const badge = isFatal ? `<span class="pop-badge fatal">Fatal Crash</span>` : `<span class="pop-badge serious">Serious Injury</span>`;
+    const pedRow = k[10] ? `<div class="pop-kv full"><span class="pop-k">Pedestrian Action</span><span class="pop-v">${esc(k[10])}</span></div>` : '';
+    return `<div class="pop-card">
+      ${badge}
+      <div class="pop-loc">${esc(k[7])}</div>
+      <div class="pop-dt">${esc(k[8])}</div>
+      <div class="pop-grid">
+        <div class="pop-kv"><span class="pop-k">Mode</span><span class="pop-v">${esc(G.mode.options[k[3]])}</span></div>
+        <div class="pop-kv"><span class="pop-k">Crash Type</span><span class="pop-v">${esc(k[9] || '—')}</span></div>
+        ${pedRow}
+        <div class="pop-kv"><span class="pop-k">Lighting</span><span class="pop-v">${esc(k[11] || G.light.options[k[5]])}</span></div>
+        <div class="pop-kv"><span class="pop-k">Weather</span><span class="pop-v">${esc(k[12] || G.weather.options[k[17]])}</span></div>
+        <div class="pop-kv"><span class="pop-k">Road Class</span><span class="pop-v">${esc(k[13] || '—')}</span></div>
+        <div class="pop-kv"><span class="pop-k">High Risk Network</span><span class="pop-v">${esc(k[14] || '—')}</span></div>
+      </div>
+      <div class="pop-actions">
+        ${svLink(k[0], k[1])}
+        <span class="pop-case">Case #${esc(k[15])}</span>
+      </div>
+    </div>`;
+  }
+
+  const ksiMarkers = KSI.map(k => {
+    const isFatal = k[2] === 1;
+    const mk = L.circleMarker([k[0], k[1]], {
+      renderer: ksiRenderer,
+      pane: 'ksiPane',
+      radius: isFatal ? 8 : 6,
+      color: '#ffffff',
+      weight: 1.8,
+      fillColor: isFatal ? '#7a1c0c' : '#eb6834',
+      fillOpacity: 0.95,
+      bubblingMouseEvents: false
+    });
+    mk.bindPopup(ksiPopupHtml(k), { maxWidth: 315 });
+    mk.bindTooltip(`<b>${isFatal ? 'Fatal' : 'Serious injury'}</b> (${G.mode.options[k[3]].toLowerCase()})<br>${esc(k[7])}`, { sticky: true });
+    mk.on('click', markHandled);
+    return mk;
+  });
+
+  function refreshKsiStyles() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    ksiMarkers.forEach((mk, i) => {
+      const isFatal = KSI[i][2] === 1;
+      mk.setStyle({
+        color: isDark ? '#0f172a' : '#ffffff',
+        fillColor: isFatal ? (isDark ? '#dc2626' : '#7a1c0c') : (isDark ? '#f97316' : '#eb6834')
+      });
+    });
+  }
+
+  // Build HRN Layer dynamically on Canvas
+  function buildHrnLayer() {
+    hrnLayer.clearLayers();
+    const visibleTiers = new Set([...document.querySelectorAll('.hrn-vis:checked')].map(el => +el.value));
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const styles = isDark
+      ? { 2: { fill: '#a855f7', stroke: '#e9d5ff' }, 1: { fill: '#7e22ce', stroke: '#c084fc' }, 0: { fill: '#3b0764', stroke: '#7e22ce' } }
+      : { 2: { fill: '#5b2a86', stroke: '#3b1659' }, 1: { fill: '#9d7cc9', stroke: '#6c4a9e' }, 0: { fill: '#d6cbe6', stroke: '#8e78b3' } };
+
+    [0, 1, 2].forEach(tier => {
+      if (!visibleTiers.has(tier)) return;
+      const st = styles[tier];
+      for (const p of SEARCH_PLACES) {
+        if (p.tier !== tier) continue;
+        L.circleMarker([p.lat, p.lon], {
+          renderer: hrnRenderer, pane: 'hrnPane',
+          radius: tier === 2 ? 4.5 : 3.8,
+          color: st.stroke, weight: 1, fillColor: st.fill, fillOpacity: 0.88,
+          bubblingMouseEvents: false
+        }).bindTooltip(
+          `<b>${esc(p.name)}</b><br>${TIERS[p.tier]} risk (score ${p.score}/8)<br>${plural(p.n, 'crash')}, ${p.ksi} KSI in ${YEAR}`
+        ).on('click', e => { markHandled(e); openLocationPopup(p); }).addTo(hrnLayer);
+      }
+    });
+  }
+
+  function locationPopupHtml(p, extraLabel, extraNote) {
+    const adj = RATED[p.key];
+    const adtStr = p.adt > 0 ? `${p.adt.toLocaleString()} / day` : 'N/A';
+    const tierCol = p.tier === 2 ? 'var(--hrn-high)' : p.tier === 1 ? 'var(--hrn-mod)' : 'var(--text-3)';
+    const sign = adj && adj[3] >= 0 ? '+' : '';
+    const modelRow = adj
+      ? `<div class="pop-kv full"><span class="pop-k">Traffic-Adjusted Model</span><span class="pop-v">Expected ~${adj[0]} (${esc(adj[2])}) · EB ${sign}${adj[3]} · #${adj[1]} of ${NRATED.toLocaleString()}</span></div>`
+      : '';
+    const extraRow = extraNote ? `<div class="pop-kv full"><span class="pop-k">${esc(extraLabel || 'Note')}</span><span class="pop-v">${extraNote}</span></div>` : '';
+    return `<div class="pop-card">
+      <span class="pop-badge loc">${esc(p.kind)}</span>
+      <div class="pop-loc">${esc(p.name)}</div>
+      <div class="pop-dt">${YEAR} full-year summary</div>
+      <div class="pop-grid">
+        <div class="pop-kv"><span class="pop-k">${YEAR} Crashes</span><span class="pop-v">${p.n.toLocaleString()} (${p.ksi} KSI)</span></div>
+        <div class="pop-kv"><span class="pop-k">Traffic (ADT)</span><span class="pop-v">${adtStr}</span></div>
+        <div class="pop-kv full"><span class="pop-k">High Risk Network</span><span class="pop-v" style="color:${tierCol}">${TIERS[p.tier]} risk · Score ${p.score}/8</span></div>
+        ${modelRow}
+        ${extraRow}
+      </div>
+      <div class="pop-actions">
+        ${svLink(p.lat, p.lon)}
+      </div>
+    </div>`;
+  }
+
+  function openLocationPopup(p, extraLabel, extraNote) {
+    L.popup({ maxWidth: 315 }).setLatLng([p.lat, p.lon]).setContent(locationPopupHtml(p, extraLabel, extraNote)).openOn(map);
+  }
+
+  function crashDotPopupHtml(c) {
+    const dateStr = fmt(new Date(c[3] + 'T00:00:00Z'), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    const badgeCls = c[6] === 1 ? 'serious' : 'crash';
+    return `<div class="pop-card">
+      <span class="pop-badge ${badgeCls}">${esc(G.severity.options[c[7]])}</span>
+      <div class="pop-loc">${esc(c[4])}</div>
+      <div class="pop-dt">${dateStr} · ${esc(G.time.options[c[9]])}</div>
+      <div class="pop-grid">
+        <div class="pop-kv"><span class="pop-k">Mode</span><span class="pop-v">${esc(G.mode.options[c[2]])}</span></div>
+        <div class="pop-kv"><span class="pop-k">Weather</span><span class="pop-v">${esc(G.weather.options[c[11]])}</span></div>
+        <div class="pop-kv"><span class="pop-k">Lighting</span><span class="pop-v">${esc(G.light.options[c[8]])}</span></div>
+        <div class="pop-kv"><span class="pop-k">HRN Tier</span><span class="pop-v">${TIERS[c[10]]} risk</span></div>
+      </div>
+      <div class="pop-actions">
+        ${svLink(c[0], c[1])}
+        <span class="pop-case">Case #${c[12]}</span>
+      </div>
+    </div>`;
+  }
+
+  // Find nearest crash location within maxMeters (for clicking glowing heatmap spots)
+  function findNearestPlace(lat, lon, maxMeters = 75) {
+    let best = null, bestD2 = maxMeters * maxMeters;
+    for (const p of SEARCH_PLACES) {
+      const dy = (p.lat - lat) * 111050;
+      const dx = (p.lon - lon) * 84050;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < bestD2) { bestD2 = d2; best = { place: p, dist: Math.round(Math.sqrt(d2)) }; }
+    }
+    return best;
+  }
+
+  // Empty-map click -> Street View (+ nearest crash location if clicked on a hotspot).
+  // Deferred by 0ms so Canvas and SVG dot click handlers set _crashMarkerClick first.
+  map.on('click', e => {
+    setTimeout(() => {
+      if (e.originalEvent && e.originalEvent._crashMarkerClick) return;
+      const lat = e.latlng.lat.toFixed(5), lon = e.latlng.lng.toFixed(5);
+      const near = findNearestPlace(e.latlng.lat, e.latlng.lng, 75);
+      const box = document.createElement('div');
+      box.className = 'pop-card';
+      box.style.cssText = 'min-width:190px;padding:10px 12px';
+      box.innerHTML = (near
+        ? `<div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+            <div class="pop-k" style="margin-bottom:2px">Nearest Crash Site (~${near.dist}m)</div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--text)">${esc(near.place.name)}</div>
+            <div style="font-size:11px;color:var(--text-3);margin:2px 0 6px">${plural(near.place.n, 'crash')}${near.place.ksi ? ` · <span style="color:var(--serious);font-weight:600">${near.place.ksi} KSI</span>` : ''} · ${TIERS[near.place.tier]} risk</div>
+            <button type="button" class="sv-link" id="near-open-btn" style="border:none;cursor:pointer;font-family:var(--font)">Inspect Location Details →</button>
+          </div>` : '')
+        + `<div style="font-size:11px;color:var(--text-3);margin-bottom:6px;font-variant-numeric:tabular-nums">${lat}, ${lon}</div>`
+        + svLink(lat, lon, 'Open Street View Here ↗');
+      if (near) {
+        box.querySelector('#near-open-btn').addEventListener('click', ev => { stop(ev); openLocationPopup(near.place); });
+      }
+      L.popup({ maxWidth: 270 }).setLatLng(e.latlng).setContent(box).openOn(map);
+    }, 0);
+  });
+
+  // Zoom label visibility
+  const updateZoomClass = () => map.getContainer().classList.toggle('few-labels', map.getZoom() < LABEL_ALL_ZOOM);
+  map.on('zoomend', updateZoomClass);
+  updateZoomClass();
+
+  // ==================== FILTER UI CONSTRUCTION ====================
+  const fgContainer = $('filter-groups');
+  for (const g of GROUPS) {
+    const openByDefault = g.id === 'severity' || g.id === 'mode';
+    const det = document.createElement('details');
+    det.className = 'acc';
+    if (openByDefault) det.open = true;
+    det.innerHTML = `
+      <summary>
+        <span class="acc-left">
+          <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+          <span>${esc(g.title)}</span>
+          <span class="card-state" id="${g.id}-state"></span>
+        </span>
+        <button id="${g.id}-reset" class="link-btn" type="button">Reset</button>
+      </summary>
+      <div class="acc-body" id="${g.id}-opts"></div>`;
+    fgContainer.appendChild(det);
+
+    const box = $(g.id + '-opts');
+    box.innerHTML = g.options.map((opt, i) => `
+      <label class="opt-row">
+        <div class="opt-top">
+          <input type="checkbox" value="${i}" checked />
+          <span class="opt-lbl" title="${esc(opt)}">${esc(opt)}</span>
+          <span class="opt-cnt"><span class="cnt-n">0</span><span class="opt-ksi"></span></span>
+          <button type="button" class="opt-only" title="Show only ${esc(opt)}">only</button>
+        </div>
+        <div class="opt-bar-wrap"><div class="opt-bar" style="width:0%"></div></div>
+      </label>`).join('');
+
+    g.boxes = [...box.querySelectorAll('input[type=checkbox]')];
+    g.cntEls = [...box.querySelectorAll('.cnt-n')];
+    g.ksiEls = [...box.querySelectorAll('.opt-ksi')];
+    g.barEls = [...box.querySelectorAll('.opt-bar')];
+
+    g.boxes.forEach(b => b.addEventListener('change', () => { clearPresetHighlight(); apply(); }));
+    box.querySelectorAll('.opt-only').forEach((btn, i) => {
+      btn.addEventListener('click', e => {
+        stop(e);
+        g.boxes.forEach((b, j) => b.checked = j === i);
+        clearPresetHighlight();
+        apply();
+      });
+    });
+    $(g.id + '-reset').addEventListener('click', e => {
+      stop(e);
+      g.boxes.forEach(b => b.checked = true);
+      clearPresetHighlight();
+      apply();
+    });
+  }
+
+  // ==================== DATE & DAY-OF-WEEK CONTROLS ====================
+  for (let mo = 0; mo < 12; mo++) {
+    $('month').add(new Option(fmt(utc(YEAR, mo, 1), { month: 'long' }), String(mo)));
+  }
+
+  function weeksOfMonth(mo) {
+    const out = [], end = utc(YEAR, mo + 1, 0).getUTCDate();
+    let start = 1;
+    while (start <= end) {
+      const stopD = Math.min(end, start + 6 - utc(YEAR, mo, start).getUTCDay());
+      out.push([start, stopD]);
+      start = stopD + 1;
+    }
+    return out;
+  }
+
+  function fillSelect(sel, label, items) {
+    sel.length = 0;
+    sel.add(new Option(label, ''));
+    items.forEach(([text, val]) => sel.add(new Option(text, val)));
+    sel.disabled = false;
+  }
+
+  let activeQuarter = '';
+  let activeDow = 'all'; // 'all' | 'weekday' | 'weekend'
+  let activeDowDay = -1; // -1 for all, or 0..6 (Sun..Sat) when clicked from chart
+  let customRange = null; // [from, to] or null
+
+  function getDateRange() {
+    if (customRange) return customRange;
+    if (activeQuarter) {
+      const q = +activeQuarter;
+      const startMo = (q - 1) * 3, endMo = startMo + 2;
+      return [iso(utc(YEAR, startMo, 1)), iso(utc(YEAR, endMo + 1, 0))];
+    }
+    const mo = $('month').value;
+    if (mo === '') return null;
+    if ($('day').value !== '') return [$('day').value, $('day').value];
+    const [a, b] = $('week').value === '' ? [1, utc(YEAR, +mo + 1, 0).getUTCDate()] : $('week').value.split('-').map(Number);
+    return [iso(utc(YEAR, +mo, a)), iso(utc(YEAR, +mo, b))];
+  }
+
+  function getDateLabel() {
+    if (customRange) return `${customRange[0].slice(5)} → ${customRange[1].slice(5)}`;
+    if (activeQuarter) return `Q${activeQuarter} ${YEAR}`;
+    const mo = $('month').value;
+    if (mo === '') return '';
+    const monthName = MONTHS_SHORT[+mo];
+    if ($('day').value !== '') return $('day').options[$('day').selectedIndex].text;
+    if ($('week').value !== '') return `${monthName} ${$('week').value}`;
+    return fmt(utc(YEAR, +mo, 1), { month: 'long' });
+  }
+
+  function getDowLabel() {
+    if (activeDowDay >= 0) return DOW_SHORT[activeDowDay];
+    if (activeDow === 'weekday') return 'Weekdays';
+    if (activeDow === 'weekend') return 'Weekends';
+    return '';
+  }
+
+  function syncDateInputs() {
+    const r = getDateRange();
+    $('date-from').value = r ? r[0] : '';
+    $('date-to').value = r ? r[1] : '';
+  }
+
+  function resetDateOnly() {
+    activeQuarter = '';
+    activeDow = 'all';
+    activeDowDay = -1;
+    customRange = null;
+    $('month').value = '';
+    $('week').length = 0; $('week').add(new Option('All weeks', '')); $('week').disabled = true;
+    $('day').length = 0; $('day').add(new Option('All days', '')); $('day').disabled = true;
+    $('date-from').value = ''; $('date-to').value = '';
+    document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.qtr === ''));
+    document.querySelectorAll('#dow-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.dow === 'all'));
+  }
+
+  $('qtr-btns').addEventListener('click', e => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    activeQuarter = btn.dataset.qtr;
+    customRange = null;
+    $('month').value = '';
+    $('week').disabled = $('day').disabled = true;
+    document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    syncDateInputs();
+    clearPresetHighlight();
+    apply();
+  });
+
+  $('dow-btns').addEventListener('click', e => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    activeDow = btn.dataset.dow;
+    activeDowDay = -1;
+    document.querySelectorAll('#dow-btns .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    clearPresetHighlight();
+    apply();
+  });
+
+  $('month').addEventListener('change', () => {
+    activeQuarter = '';
+    customRange = null;
+    document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.qtr === ''));
+    const mo = $('month').value;
+    $('day').disabled = true; $('day').value = '';
+    if (mo === '') {
+      $('week').disabled = true; $('week').value = '';
+    } else {
+      fillSelect($('week'), 'All weeks', weeksOfMonth(+mo).map(([a, b]) => [
+        a === b ? fmt(utc(YEAR, +mo, a), { month: 'short', day: 'numeric' })
+                : `${fmt(utc(YEAR, +mo, a), { month: 'short', day: 'numeric' })} – ${b}`,
+        `${a}-${b}`
+      ]));
+    }
+    syncDateInputs();
+    clearPresetHighlight();
+    apply();
+  });
+
+  $('week').addEventListener('change', () => {
+    customRange = null;
+    const mo = +$('month').value, w = $('week').value;
+    if (w === '') {
+      $('day').disabled = true; $('day').value = '';
+    } else {
+      const [a, b] = w.split('-').map(Number), days = [];
+      for (let d = a; d <= b; d++) {
+        days.push([fmt(utc(YEAR, mo, d), { weekday: 'short', month: 'short', day: 'numeric' }), iso(utc(YEAR, mo, d))]);
+      }
+      fillSelect($('day'), 'All days', days);
+    }
+    syncDateInputs();
+    clearPresetHighlight();
+    apply();
+  });
+
+  $('day').addEventListener('change', () => { customRange = null; syncDateInputs(); clearPresetHighlight(); apply(); });
+
+  function onCustomDateChange() {
+    const f = $('date-from').value, t = $('date-to').value;
+    if (!f && !t) { customRange = null; }
+    else {
+      const a = f || `${YEAR}-01-01`, b = t || `${YEAR}-12-31`;
+      customRange = a <= b ? [a, b] : [b, a];
+    }
+    activeQuarter = '';
+    $('month').value = ''; $('week').disabled = $('day').disabled = true;
+    document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.qtr === ''));
+    clearPresetHighlight();
+    apply();
+  }
+  $('date-from').addEventListener('change', onCustomDateChange);
+  $('date-to').addEventListener('change', onCustomDateChange);
+  $('date-reset').addEventListener('click', e => { stop(e); resetDateOnly(); clearPresetHighlight(); apply(); });
+
+  // ==================== PRESETS ====================
+  function clearPresetHighlight() {
+    document.querySelectorAll('#presets .chip-btn').forEach(b => b.classList.remove('active'));
+  }
+  function resetAllFilters(silent) {
+    GROUPS.forEach(g => g.boxes.forEach(b => b.checked = true));
+    activeStreet = 0;
+    resetDateOnly();
+    document.querySelectorAll('#presets .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === 'all'));
+    apply();
+    if (!silent) toast('All filters reset');
+  }
+
+  $('presets').addEventListener('click', e => {
+    const btn = e.target.closest('.chip-btn');
+    if (!btn) return;
+    const p = btn.dataset.preset;
+    GROUPS.forEach(g => g.boxes.forEach(b => b.checked = true));
+    activeStreet = 0;
+    resetDateOnly();
+    if (p === 'ksi') {
+      G.severity.boxes.forEach((b, i) => b.checked = i === 0);
+    } else if (p === 'vru') {
+      G.mode.boxes.forEach((b, i) => b.checked = i === 1 || i === 3 || i === 4);
+    } else if (p === 'moto') {
+      G.mode.boxes.forEach((b, i) => b.checked = i === 2);
+    } else if (p === 'rush') {
+      G.time.boxes.forEach((b, i) => b.checked = i === 1 || i === 3);
+    } else if (p === 'dark') {
+      G.light.boxes.forEach((b, i) => b.checked = i === 2 || i === 3);
+    } else if (p === 'weather') {
+      G.weather.boxes.forEach((b, i) => b.checked = i === 2 || i === 3);
+    } else if (p === 'highrisk') {
+      G.hrn.boxes.forEach((b, i) => b.checked = i === 2);
+    }
+    document.querySelectorAll('#presets .chip-btn').forEach(b => b.classList.toggle('active', b === btn));
+    apply();
+  });
+  $('reset-all').addEventListener('click', () => resetAllFilters(false));
+
+  // ==================== TOP N LOCATIONS ====================
+  let rankMode = 'count'; // 'count' | 'excess'
+  let topN = 25;          // 10 | 25 | 50
+  let activeStreet = 0;   // 0 = all streets, >0 = index into STREETS
+  let activeTab = 'filters';
+  let restoringState = false;
+  let userMovedView = false;
+  let lastFiltered = CRASHES;
+  let dotsDirty = true;
+
+  function setTopN(n) {
+    topN = [10, 25, 50].includes(n) ? n : 25;
+    document.querySelectorAll('#top-n-btns .seg-btn').forEach(b => b.classList.toggle('active', +b.dataset.topn === topN));
+    $('top-pill-lbl').textContent = `Top ${topN}`;
+    $('top-toggle-title').textContent = `Show Top ${topN} Bubbles on Map`;
+    $('lyr-top-lbl').textContent = `Top ${topN} Crash Locations`;
+    drawTopLocations(lastFiltered);
+    updateLegend();
+    syncHash();
+  }
+
+  function drawTopLocations(pts) {
+    const byExcess = rankMode === 'excess';
+    $('excess-info').style.display = byExcess ? 'block' : 'none';
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const BLUE = isDark ? '#60a5fa' : '#2563eb';
+
+    let top = [];
+    if (byExcess) {
+      top = ADJUSTED.slice(0, topN).map(([key, n, k, exp, excess, control, group]) => {
+        const p = PLACES[String(key)];
+        return { key: String(key), p, n, k, exp, excess, control, hidden: group === 'Hidden risk' };
+      });
+      $('top-title').textContent = `Top ${top.length} above expected for traffic`;
+      $('top-note').textContent = `Full-year ${YEAR} Empirical Bayes excess · hover to spotlight, click to fly`;
+    } else {
+      const counts = new Map();
+      for (const c of pts) {
+        const key = String(c[5]);
+        if (!PLACES[key]) continue;
+        let rec = counts.get(key);
+        if (!rec) { rec = [0, 0]; counts.set(key, rec); }
+        rec[0]++; rec[1] += c[6];
+      }
+      top = [...counts].map(([key, [n, k]]) => ({ key, p: PLACES[key], n, k }))
+        .sort((a, b) => b.n - a.n || a.p[7] - b.p[7]).slice(0, topN);
+      $('top-title').textContent = `Top ${top.length} location${top.length === 1 ? '' : 's'} (filtered)`;
+      $('top-note').textContent = 'Re-ranks dynamically with active filters · hover to spotlight, click to fly';
+    }
+
+    topLayer.clearLayers();
+    const listEl = $('top-rows');
+    if (!top.length) {
+      listEl.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text-3);font-size:12px">No crashes match current filters</div>';
+      return;
+    }
+
+    const tierColor = t => t === 2 ? 'var(--hrn-high)' : t === 1 ? 'var(--hrn-mod)' : 'var(--hrn-low-edge)';
+
+    listEl.innerHTML = top.map((t, i) => `
+      <div class="top-row${i < 3 ? ' top3' : ''}" data-idx="${i}">
+        <span class="rank-num">${i + 1}</span>
+        <div class="top-main">
+          <div class="top-name" title="${esc(t.p[0])}">${esc(t.p[0])}</div>
+          <div class="top-meta">
+            <span class="tier-dot" style="background:${tierColor(t.p[5])}" title="${TIERS[t.p[5]]} risk"></span>
+            <span>${TIERS[t.p[5]]} risk</span>
+            ${t.hidden ? '<span class="tag-hidden" title="Not in Top 25 by raw crash count">Hidden</span>' : ''}
+          </div>
+        </div>
+        <div class="top-stat">
+          <div class="top-stat-main">${byExcess ? `+${t.excess.toFixed(1)}` : t.n}</div>
+          <div class="top-stat-sub">${byExcess ? `${t.n} vs ${t.exp} exp.` : `${t.k} KSI`}</div>
+        </div>
+      </div>`).join('');
+
+    const rowEls = [...listEl.children];
+
+    top.forEach((t, i) => {
+      const p = t.p, rank = i + 1;
+      const radius = Math.min(22, 5 + t.n / 3.8);
+      const base = t.hidden
+        ? { weight: 2.2, dashArray: '4 3', fillOpacity: 0.18 }
+        : { weight: 1.5, dashArray: null, fillOpacity: 0.48 };
+
+      const sp = SEARCH_BY_KEY[t.key] || {
+        key: t.key, name: p[0], lat: p[1], lon: p[2], kind: KINDS[p[3]], adt: p[4], tier: p[5], score: p[6], n: t.n, ksi: t.k
+      };
+      const extraLabel = byExcess ? 'Excess Model' : 'Current Filter';
+      const extraNote = byExcess
+        ? (t.hidden
+            ? `<b>Hidden risk:</b> +${t.excess.toFixed(1)} EB crashes above expected (not in Top 25 by raw count)`
+            : `+${t.excess.toFixed(1)} EB crashes above expected`)
+        : `<b>${plural(t.n, 'crash')}</b>, ${t.k} KSI in filtered view`;
+
+      const tip = `<b>#${rank} ${esc(p[0])}</b><br>${plural(t.n, 'crash')}, ${t.k} KSI`
+        + (byExcess ? `<br>Expected ~${t.exp} (${esc(t.control)}) · EB +${t.excess.toFixed(1)}` : '')
+        + `<br>${TIERS[p[5]]} risk · ${p[4] > 0 ? p[4].toLocaleString() + ' ADT' : 'ADT n/a'}`;
+
+      const circle = L.circleMarker([p[1], p[2]], {
+        renderer: topRenderer, pane: 'topPane', radius, color: BLUE, fill: true, fillColor: BLUE,
+        bubblingMouseEvents: false, ...base
+      }).bindTooltip(tip).bindPopup(locationPopupHtml(sp, extraLabel, extraNote), { maxWidth: 315 });
+      circle.on('click', markHandled);
+
+      const label = L.marker([p[1], p[2]], {
+        pane: 'topPane',
+        icon: L.divIcon({
+          iconSize: [0, 0], className: '',
+          html: `<div class="rank${rank > 10 ? ' minor' : ''}" style="bottom:${Math.round(radius + 2)}px">#${rank}</div>`
+        })
+      }).bindTooltip(tip);
+
+      topLayer.addLayer(circle);
+      topLayer.addLayer(label);
+      label.on('click', e => { markHandled(e); circle.openPopup(); });
+
+      const row = rowEls[i];
+      const highlight = on => {
+        row.classList.toggle('hl', on);
+        circle.setStyle(on ? { ...base, weight: base.weight + 2, fillOpacity: 0.82 } : base);
+        if (on) circle.bringToFront();
+        label.setZIndexOffset(on ? 1000 : 0);
+        const rEl = label.getElement()?.querySelector('.rank');
+        if (rEl) rEl.classList.toggle('hl', on);
+      };
+
+      row.addEventListener('mouseenter', () => highlight(true));
+      row.addEventListener('mouseleave', () => highlight(false));
+      circle.on('mouseover', () => { highlight(true); row.scrollIntoView({ block: 'nearest' }); });
+      circle.on('mouseout', () => highlight(false));
+      row.addEventListener('click', () => {
+        if (!map.hasLayer(topLayer)) setLayerVisible('top', true);
+        map.flyTo([p[1], p[2]], Math.max(map.getZoom(), 15), { duration: 0.7 });
+        circle.openPopup();
+      });
+    });
+  }
+
+  $('rank-mode-btns').addEventListener('click', e => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    rankMode = btn.dataset.rank;
+    document.querySelectorAll('#rank-mode-btns .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    drawTopLocations(lastFiltered);
+    updateLegend();
+    syncHash();
+  });
+  $('top-n-btns').addEventListener('click', e => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    setTopN(+btn.dataset.topn);
+  });
+
+  // ==================== LAZY CANVAS DOTS LAYER ====================
+  function rebuildDotsLayer() {
+    dotsLayer.clearLayers();
+    if (!map.hasLayer(dotsLayer)) { dotsDirty = true; return; }
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const fill = isDark ? '#22c55e' : '#2b9348';
+    const stroke = isDark ? '#0f172a' : '#ffffff';
+    for (const c of lastFiltered) {
+      L.circleMarker([c[0], c[1]], {
+        renderer: dotsRenderer, pane: 'dotsPane',
+        radius: 3.6, color: stroke, weight: 0.7, fill: true, fillColor: fill, fillOpacity: 0.86,
+        bubblingMouseEvents: false
+      }).bindTooltip(
+        `<b>${esc(c[4])}</b><br>${fmt(new Date(c[3] + 'T00:00:00Z'), { month: 'short', day: 'numeric', year: 'numeric' })} · ${G.mode.options[c[2]]}<br>${G.severity.options[c[7]]}`
+      ).bindPopup(() => crashDotPopupHtml(c), { maxWidth: 315 })
+        .on('click', markHandled)
+        .addTo(dotsLayer);
+    }
+    dotsDirty = false;
+  }
+
+  // ==================== LIVE ANALYTICS CHARTS ====================
+  function renderAnalytics(pts, indices, preStreetPts) {
+    const moCnt = new Array(12).fill(0);
+    const dowCnt = new Array(7).fill(0);
+    const tmCnt = new Array(G.time.options.length).fill(0);
+    const tmKsi = new Array(G.time.options.length).fill(0);
+    const hrnCnt = new Array(G.hrn.options.length).fill(0);
+    const hrnKsi = new Array(G.hrn.options.length).fill(0);
+    const modeKsi = new Array(G.mode.options.length).fill(0);
+    let totalKsiPts = 0;
+
+    for (let i = 0; i < indices.length; i++) {
+      const idx = indices[i];
+      const c = CRASHES[idx], meta = CRASH_META[idx];
+      moCnt[meta.mo]++;
+      dowCnt[meta.dow]++;
+      tmCnt[c[9]]++; tmKsi[c[9]] += c[6];
+      hrnCnt[c[10]]++; hrnKsi[c[10]] += c[6];
+      if (c[6] === 1) { modeKsi[c[2]]++; totalKsiPts++; }
+    }
+
+    // 1. KSI Share by Mode vs Vision Zero 2014-2023 baseline
+    const modeChecked = G.mode.boxes.filter(b => b.checked).length;
+    $('chart-ksi-mode-note').textContent = `${totalKsiPts} mapped KSI`;
+    const ksiDenom = Math.max(1, totalKsiPts);
+    $('chart-ksi-mode').innerHTML = G.mode.options.map((lbl, i) => {
+      const k = modeKsi[i];
+      const pct = totalKsiPts ? (k / ksiDenom) * 100 : 0;
+      const base = CITY_MODE_PCT[i];
+      const aboveBase = base != null && totalKsiPts >= 10 && pct > base + 4;
+      const isIso = modeChecked === 1 && G.mode.boxes[i].checked;
+      const barCol = aboveBase ? 'var(--serious)' : 'var(--accent)';
+      const baseText = base != null ? ` · plan ${base}%` : '';
+      const refMark = base != null ? `<div class="hbar-ref" style="left:${Math.min(100, base)}%" title="Vision Zero 2014–23 baseline: ${base}%"></div>` : '';
+      return `<div class="hbar-item${isIso ? ' active' : ''}" data-mode="${i}" title="Click to isolate ${esc(lbl)}">
+        <div class="hbar-head">
+          <span style="font-weight:600">${esc(lbl)}</span>
+          <span style="color:var(--text-3);font-variant-numeric:tabular-nums"><b style="${aboveBase ? 'color:var(--serious)' : 'color:var(--text)'}">${pct.toFixed(1)}%</b> (${k})${baseText}</span>
+        </div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${Math.min(100, pct).toFixed(1)}%;background:${barCol}"></div>${refMark}</div>
+      </div>`;
+    }).join('');
+
+    // 2. Top Streets (computed before activeStreet so user can switch corridors easily)
+    const stMap = new Map();
+    for (const c of preStreetPts) {
+      const si = c[13];
+      if (!si) continue;
+      let rec = stMap.get(si);
+      if (!rec) { rec = [0, 0]; stMap.set(si, rec); }
+      rec[0]++; rec[1] += c[6];
+    }
+    const topSt = [...stMap].sort((a, b) => b[1][0] - a[1][0] || a[0] - b[0]).slice(0, 10);
+    if (activeStreet && !topSt.some(([si]) => si === activeStreet) && stMap.has(activeStreet)) {
+      topSt.push([activeStreet, stMap.get(activeStreet)]);
+    }
+    $('chart-streets-note').textContent = activeStreet ? `${STREETS[activeStreet]} · click to clear` : 'Click to filter';
+    const maxSt = topSt.length ? Math.max(1, topSt[0][1][0]) : 1;
+    $('chart-streets').innerHTML = topSt.length ? topSt.map(([si, [n, k]]) => `
+      <div class="hbar-item${activeStreet === si ? ' active' : ''}" data-street="${si}" title="Click to filter map to ${esc(STREETS[si])}">
+        <div class="hbar-head">
+          <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(STREETS[si])}</span>
+          <span style="color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap"><b>${n.toLocaleString()}</b>${k ? ` · <span style="color:var(--serious)">${k} KSI</span>` : ''}</span>
+        </div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${Math.round((n / maxSt) * 100)}%;${activeStreet === si ? 'background:var(--serious)' : ''}"></div></div>
+      </div>`).join('')
+      : '<div style="font-size:11.5px;color:var(--text-3);text-align:center;padding:8px">No matching streets</div>';
+
+    const maxMo = Math.max(1, ...moCnt);
+    const curMo = $('month').value === '' ? -1 : +$('month').value;
+    $('chart-months').innerHTML = moCnt.map((v, m) => `
+      <div class="vbar-col${curMo === m ? ' active' : ''}" data-mo="${m}" title="${MONTHS_SHORT[m]} ${YEAR}: ${v.toLocaleString()} crashes (click to filter)">
+        <div class="vbar-val">${v > 0 ? v : ''}</div>
+        <div class="vbar-track"><div class="vbar-fill" style="height:${Math.round((v / maxMo) * 100)}%"></div></div>
+        <div class="vbar-lbl">${MONTHS_SHORT[m][0]}</div>
+      </div>`).join('');
+
+    const maxDow = Math.max(1, ...dowCnt);
+    const wkndTotal = dowCnt[0] + dowCnt[6];
+    const wkndPct = pts.length ? Math.round((wkndTotal / pts.length) * 100) : 0;
+    $('chart-dow-note').textContent = activeDowDay >= 0
+      ? `${DOW_SHORT[activeDowDay]} only · click to clear`
+      : `${100 - wkndPct}% wkday · ${wkndPct}% wknd`;
+    $('chart-dow').innerHTML = dowCnt.map((v, d) => `
+      <div class="vbar-col${activeDowDay === d ? ' active' : ''}" data-dow="${d}" title="${DOW_SHORT[d]}: ${v.toLocaleString()} crashes (click to isolate)">
+        <div class="vbar-val">${v > 0 ? v : ''}</div>
+        <div class="vbar-track"><div class="vbar-fill" style="height:${Math.round((v / maxDow) * 100)}%;${d===0||d===6 ? 'opacity:.65' : ''}"></div></div>
+        <div class="vbar-lbl">${DOW_SHORT[d]}</div>
+      </div>`).join('');
+
+    const maxTm = Math.max(1, ...tmCnt);
+    $('chart-time').innerHTML = G.time.options.map((lbl, i) => `
+      <div class="hbar-item" data-time="${i}" title="Click to isolate ${esc(lbl)}">
+        <div class="hbar-head">
+          <span style="font-weight:600">${esc(lbl)}</span>
+          <span style="color:var(--text-3);font-variant-numeric:tabular-nums"><b>${tmCnt[i].toLocaleString()}</b>${tmKsi[i] ? ` · <span style="color:var(--serious)">${tmKsi[i]} KSI</span>` : ''}</span>
+        </div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${Math.round((tmCnt[i] / maxTm) * 100)}%"></div></div>
+      </div>`).join('');
+
+    const hrnColors = ['var(--hrn-low-edge)', 'var(--hrn-mod)', 'var(--hrn-high)', '#94a3b8'];
+    const totalPts = Math.max(1, pts.length);
+    $('chart-hrn').innerHTML = [2, 1, 0, 3].map(i => {
+      const pct = Math.round((hrnCnt[i] / totalPts) * 100);
+      return `<div class="hbar-item" data-hrn="${i}" title="Click to isolate ${TIERS[i]} risk">
+        <div class="hbar-head">
+          <span style="font-weight:600">${TIERS[i]} risk</span>
+          <span style="color:var(--text-3);font-variant-numeric:tabular-nums"><b>${hrnCnt[i].toLocaleString()}</b> (${pct}%)${hrnKsi[i] ? ` · <span style="color:var(--serious)">${hrnKsi[i]} KSI</span>` : ''}</span>
+        </div>
+        <div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;background:${hrnColors[i]}"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  // Click-to-filter interactions on Analytics charts
+  $('chart-ksi-mode').addEventListener('click', e => {
+    const row = e.target.closest('.hbar-item');
+    if (!row) return;
+    const i = +row.dataset.mode;
+    const onlyThis = G.mode.boxes.every((b, j) => b.checked === (j === i));
+    G.mode.boxes.forEach((b, j) => b.checked = onlyThis ? true : j === i);
+    clearPresetHighlight();
+    apply();
+  });
+  $('chart-streets').addEventListener('click', e => {
+    const row = e.target.closest('.hbar-item');
+    if (!row) return;
+    const si = +row.dataset.street;
+    activeStreet = activeStreet === si ? 0 : si;
+    clearPresetHighlight();
+    apply();
+    toast(activeStreet ? `Filtered to ${STREETS[activeStreet]}` : 'Street filter cleared');
+  });
+  $('chart-months').addEventListener('click', e => {
+    const col = e.target.closest('.vbar-col');
+    if (!col) return;
+    const mo = col.dataset.mo;
+    $('month').value = $('month').value === mo ? '' : mo;
+    $('month').dispatchEvent(new Event('change'));
+  });
+  $('chart-dow').addEventListener('click', e => {
+    const col = e.target.closest('.vbar-col');
+    if (!col) return;
+    const d = +col.dataset.dow;
+    activeDowDay = activeDowDay === d ? -1 : d;
+    activeDow = 'all';
+    document.querySelectorAll('#dow-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.dow === 'all' && activeDowDay < 0));
+    clearPresetHighlight();
+    apply();
+  });
+  $('chart-time').addEventListener('click', e => {
+    const row = e.target.closest('.hbar-item');
+    if (!row) return;
+    const i = +row.dataset.time;
+    const onlyThis = G.time.boxes.every((b, j) => b.checked === (j === i));
+    G.time.boxes.forEach((b, j) => b.checked = onlyThis ? true : j === i);
+    clearPresetHighlight();
+    apply();
+  });
+  $('chart-hrn').addEventListener('click', e => {
+    const row = e.target.closest('.hbar-item');
+    if (!row) return;
+    const i = +row.dataset.hrn;
+    const onlyThis = G.hrn.boxes.every((b, j) => b.checked === (j === i));
+    G.hrn.boxes.forEach((b, j) => b.checked = onlyThis ? true : j === i);
+    clearPresetHighlight();
+    apply();
+  });
+
+  // ==================== CORE FILTER ENGINE ====================
+  const pickedSet = g => new Set(g.boxes.filter(b => b.checked).map(b => +b.value));
+  const passesGroups = (row, sets, skip) => GROUPS.every(g => g === skip || sets.get(g).has(row[g.field]));
+
+  function apply() {
+    const r = getDateRange();
+    const inDate = (day, meta) => {
+      if (r && (day < r[0] || day > r[1])) return false;
+      if (activeDowDay >= 0 && meta.dow !== activeDowDay) return false;
+      if (activeDow === 'weekday' && meta.isWknd) return false;
+      if (activeDow === 'weekend' && !meta.isWknd) return false;
+      return true;
+    };
+
+    const sets = new Map(GROUPS.map(g => [g, pickedSet(g)]));
+
+    const dateIdx = [];
+    for (let i = 0; i < CRASHES.length; i++) {
+      if (inDate(CRASHES[i][3], CRASH_META[i])) dateIdx.push(i);
+    }
+
+    // Cross-filtered counts per option (respects activeStreet when set)
+    for (const g of GROUPS) {
+      const n = new Array(g.options.length).fill(0);
+      const k = new Array(g.options.length).fill(0);
+      for (let j = 0; j < dateIdx.length; j++) {
+        const c = CRASHES[dateIdx[j]];
+        if (activeStreet && c[13] !== activeStreet) continue;
+        if (passesGroups(c, sets, g)) {
+          const val = c[g.field];
+          n[val]++; k[val] += c[6];
+        }
+      }
+      const maxN = Math.max(1, ...n);
+      g.cntEls.forEach((el, i) => el.textContent = n[i].toLocaleString());
+      g.ksiEls.forEach((el, i) => {
+        el.textContent = (g.id !== 'severity' && k[i] > 0) ? `· ${k[i]} KSI` : '';
+      });
+      g.barEls.forEach((el, i) => el.style.width = `${Math.round((n[i] / maxN) * 100)}%`);
+      const on = sets.get(g).size;
+      $(g.id + '-state').textContent = on === g.options.length ? '' : `${on}/${g.options.length}`;
+    }
+
+    const dLbl = [getDateLabel(), getDowLabel()].filter(Boolean).join(' · ');
+    $('date-state').textContent = dLbl;
+
+    const preStreetPts = [], pts = [], ptsIdx = [];
+    for (let j = 0; j < dateIdx.length; j++) {
+      const idx = dateIdx[j], c = CRASHES[idx];
+      if (!passesGroups(c, sets)) continue;
+      preStreetPts.push(c);
+      if (activeStreet && c[13] !== activeStreet) continue;
+      pts.push(c); ptsIdx.push(idx);
+    }
+    lastFiltered = pts;
+
+    // Update Heat Map (adapt saturation scale to filtered crash count)
+    heatLayer.setLatLngs(pts.map(c => [c[0], c[1]]));
+    updateHeatOptions(pts.length);
+
+    // Update KSI Markers (KSI array is sorted with Serious first, Fatal last so Fatal stays on top)
+    ksiLayer.clearLayers();
+    let fatalShown = 0, seriousShown = 0;
+    const sevHasKsi = sets.get(G.severity).has(0);
+    if (sevHasKsi) {
+      for (let i = 0; i < KSI.length; i++) {
+        const k = KSI[i];
+        if (!inDate(k[4], KSI_META[i])) continue;
+        if (activeStreet && k[18] !== activeStreet) continue;
+        if (!sets.get(G.mode).has(k[3])) continue;
+        if (!sets.get(G.light).has(k[5])) continue;
+        if (!sets.get(G.time).has(k[6])) continue;
+        if (!sets.get(G.hrn).has(k[16])) continue;
+        if (!sets.get(G.weather).has(k[17])) continue;
+        ksiLayer.addLayer(ksiMarkers[i]);
+        if (k[2] === 1) fatalShown++; else seriousShown++;
+      }
+    }
+    shownFatal = fatalShown;
+    shownSerious = seriousShown;
+    const ksiTotal = fatalShown + seriousShown;
+
+    // Update Dots (lazy if hidden)
+    if (map.hasLayer(dotsLayer)) rebuildDotsLayer(); else dotsDirty = true;
+
+    // Update Top N, Analytics, Legend
+    drawTopLocations(pts);
+    renderAnalytics(pts, ptsIdx, preStreetPts);
+    updateLegend();
+
+    // Update KPI Strip
+    $('kpi-total').textContent = pts.length.toLocaleString();
+    $('kpi-pct').textContent = `${((pts.length / CRASHES.length) * 100).toFixed(pts.length === CRASHES.length ? 0 : 1)}%`;
+    $('kpi-sub').textContent = pts.length === CRASHES.length ? `All ${YEAR} mapped crashes` : `of ${CRASHES.length.toLocaleString()} mapped`;
+    $('kpi-ksi').textContent = ksiTotal.toLocaleString();
+    $('kpi-fatal').textContent = fatalShown;
+    $('kpi-serious').textContent = seriousShown;
+    $('kpi-rate').textContent = pts.length ? `${((ksiTotal / pts.length) * 100).toFixed(1)}%` : '0%';
+
+    // Active Filter Pills
+    const pills = [];
+    if (dLbl) pills.push({ label: `Date: ${dLbl}`, clear: () => { resetDateOnly(); apply(); } });
+    if (activeStreet) pills.push({ label: `Street: ${STREETS[activeStreet]}`, clear: () => { activeStreet = 0; apply(); } });
+    for (const g of GROUPS) {
+      const s = sets.get(g);
+      if (s.size < g.options.length) {
+        const lbl = s.size === 1 ? `${g.title}: ${g.options[[...s][0]]}` : `${g.title} (${s.size}/${g.options.length})`;
+        pills.push({ label: lbl, clear: () => { g.boxes.forEach(b => b.checked = true); apply(); } });
+      }
+    }
+
+    const bar = $('active-bar');
+    bar.classList.toggle('empty', pills.length === 0);
+    bar.innerHTML = '';
+    pills.forEach(p => {
+      const span = document.createElement('span');
+      span.className = 'active-pill';
+      span.innerHTML = `<span>${esc(p.label)}</span><button type="button" title="Remove filter">&times;</button>`;
+      span.querySelector('button').onclick = () => { clearPresetHighlight(); p.clear(); };
+      bar.appendChild(span);
+    });
+
+    $('badge-filters').textContent = pills.length ? String(pills.length) : '';
+    $('reset-all').disabled = pills.length === 0;
+    syncHash();
+  }
+
+  // ==================== FUZZY LOCATION SEARCH ====================
+  const searchInput = $('search-input');
+  const searchRes = $('search-results');
+  const searchClear = $('search-clear');
+  let srMatches = [], srActive = -1;
+
+  function findMatches(q) {
+    q = q.trim().toLowerCase();
+    if (!q) return [];
+    const words = q.split(/[\s&,]+/).filter(Boolean);
+    const exact = [], prefix = [], substr = [];
+    for (const p of SEARCH_PLACES) {
+      if (p.lower === q) { exact.push(p); continue; }
+      if (words.every(w => p.tokens.some(t => t.startsWith(w)))) {
+        prefix.push(p);
+        if (prefix.length >= 16) break;
+      } else if (substr.length < 8 && words.every(w => p.lower.includes(w))) {
+        substr.push(p);
+      }
+    }
+    return [...exact, ...prefix, ...substr].slice(0, 12);
+  }
+
+  function renderSearchDropdown() {
+    const q = searchInput.value;
+    searchClear.classList.toggle('show', q.length > 0);
+    $('search-kbd').style.display = q.length > 0 ? 'none' : 'inline-block';
+    if (!q.trim()) { searchRes.classList.remove('open'); srMatches = []; srActive = -1; return; }
+    srMatches = findMatches(q);
+    srActive = srMatches.length ? 0 : -1;
+    if (!srMatches.length) {
+      searchRes.innerHTML = '<div class="sr-empty">No matching streets or intersections</div>';
+    } else {
+      const tc = t => t === 2 ? 'var(--hrn-high)' : t === 1 ? 'var(--hrn-mod)' : '#94a3b8';
+      searchRes.innerHTML = srMatches.map((p, i) => `
+        <div class="sr-item${i === 0 ? ' active' : ''}" data-i="${i}">
+          <span class="tier-dot" style="background:${tc(p.tier)}" title="${TIERS[p.tier]} risk"></span>
+          <span class="sr-name">${esc(p.name)}</span>
+          <span class="sr-sub"><b>${p.n}</b>${p.ksi ? ` · <span style="color:var(--serious)">${p.ksi} KSI</span>` : ''}</span>
+        </div>`).join('');
+    }
+    searchRes.classList.add('open');
+  }
+
+  function selectPlace(p) {
+    if (!p) return;
+    searchInput.value = p.name;
+    searchRes.classList.remove('open');
+    map.flyTo([p.lat, p.lon], 16, { duration: 0.75 });
+    openLocationPopup(p);
+  }
+
+  searchInput.addEventListener('input', renderSearchDropdown);
+  searchInput.addEventListener('focus', () => { if (searchInput.value.trim()) renderSearchDropdown(); });
+  searchInput.addEventListener('keydown', e => {
+    if (!srMatches.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); srActive = (srActive + 1) % srMatches.length; updateSrActive(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); srActive = (srActive - 1 + srMatches.length) % srMatches.length; updateSrActive(); }
+    else if (e.key === 'Enter') { e.preventDefault(); selectPlace(srMatches[Math.max(0, srActive)]); }
+    else if (e.key === 'Escape') { searchRes.classList.remove('open'); searchInput.blur(); }
+  });
+  function updateSrActive() {
+    [...searchRes.children].forEach((el, i) => el.classList.toggle('active', i === srActive));
+    searchRes.children[srActive]?.scrollIntoView({ block: 'nearest' });
+  }
+  searchRes.addEventListener('click', e => {
+    const item = e.target.closest('.sr-item');
+    if (item) selectPlace(srMatches[+item.dataset.i]);
+  });
+  searchClear.addEventListener('click', () => {
+    searchInput.value = '';
+    searchRes.classList.remove('open');
+    searchClear.classList.remove('show');
+    $('search-kbd').style.display = 'inline-block';
+    map.closePopup();
+    resetView();
+  });
+
+  // ==================== LAYER & TOOLBAR CONTROLS ====================
+  function setLayerVisible(name, on) {
+    if (name === 'heat') {
+      if (on) heatLayer.addTo(map); else map.removeLayer(heatLayer);
+      $('lyr-heat').checked = on;
+      $('heat-controls').style.display = on ? 'flex' : 'none';
+    } else if (name === 'ksi') {
+      if (on) ksiLayer.addTo(map); else map.removeLayer(ksiLayer);
+      $('lyr-ksi').checked = on;
+    } else if (name === 'top') {
+      if (on) topLayer.addTo(map); else map.removeLayer(topLayer);
+      $('lyr-top').checked = on;
+      $('top-layer-toggle').checked = on;
+    } else if (name === 'hrn') {
+      if (on) { buildHrnLayer(); hrnLayer.addTo(map); } else map.removeLayer(hrnLayer);
+      $('lyr-hrn').checked = on;
+      $('hrn-sub').style.display = on ? 'flex' : 'none';
+    } else if (name === 'dots') {
+      if (on) { dotsLayer.addTo(map); if (dotsDirty) rebuildDotsLayer(); } else map.removeLayer(dotsLayer);
+      $('lyr-dots').checked = on;
+    }
+    const pill = document.querySelector(`#layer-bar .lyr-pill[data-lyr="${name}"]`);
+    if (pill) {
+      pill.classList.toggle('active', on);
+      pill.setAttribute('aria-pressed', String(on));
+    }
+    updateLegend();
+    syncHash();
+  }
+
+  $('layer-bar').addEventListener('click', e => {
+    const pill = e.target.closest('.lyr-pill');
+    if (!pill) return;
+    const name = pill.dataset.lyr;
+    const isOn = pill.classList.contains('active');
+    setLayerVisible(name, !isOn);
+  });
+  $('lyr-heat').addEventListener('change', e => setLayerVisible('heat', e.target.checked));
+  $('lyr-ksi').addEventListener('change', e => setLayerVisible('ksi', e.target.checked));
+  $('lyr-top').addEventListener('change', e => setLayerVisible('top', e.target.checked));
+  $('top-layer-toggle').addEventListener('change', e => setLayerVisible('top', e.target.checked));
+  $('lyr-hrn').addEventListener('change', e => setLayerVisible('hrn', e.target.checked));
+  $('lyr-dots').addEventListener('change', e => setLayerVisible('dots', e.target.checked));
+  document.querySelectorAll('.hrn-vis').forEach(el => el.addEventListener('change', () => { if (map.hasLayer(hrnLayer)) buildHrnLayer(); }));
+
+  // Heat sliders: Intensity scales both sensitivity (max) and minOpacity
+  function updateHeatOptions(count) {
+    const r = +$('heat-rad').value;
+    const b = +$('heat-blur').value;
+    const intensity = +$('heat-op').value;
+    $('heat-rad-v').textContent = r;
+    $('heat-blur-v').textContent = b;
+    $('heat-op-v').textContent = `${intensity}%`;
+    const n = typeof count === 'number' ? count : lastFiltered.length;
+    heatLayer.setOptions({
+      radius: r,
+      blur: b,
+      maxZoom: autoHeatMaxZoom(n),
+      max: 40 / intensity,
+      minOpacity: +(0.14 + (intensity / 100) * 0.25).toFixed(2)
+    });
+  }
+  ['heat-rad', 'heat-blur', 'heat-op'].forEach(id => $(id).addEventListener('input', () => updateHeatOptions()));
+
+  // Dynamic Floating Legend
+  function updateLegend() {
+    const rows = [];
+    if (map.hasLayer(ksiLayer)) {
+      rows.push(`<div class="leg-row"><span style="width:13px;height:13px;border-radius:50%;background:var(--fatal-dot);border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2)"></span>Fatal crash (${shownFatal})</div>`);
+      rows.push(`<div class="leg-row"><span style="width:10px;height:10px;border-radius:50%;background:var(--serious-dot);border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2);margin:0 1.5px"></span>Serious injury (${shownSerious})</div>`);
+    }
+    if (map.hasLayer(heatLayer)) {
+      rows.push(`<div style="margin-top:2px"><div style="color:var(--text-2);margin-bottom:3px">Crash density</div><div class="leg-ramp"></div><div class="leg-ramp-lbl"><span>Lower</span><span>Higher</span></div></div>`);
+    }
+    if (map.hasLayer(topLayer)) {
+      rows.push(`<div class="leg-row"><span style="width:11px;height:11px;border-radius:50%;background:rgba(37,99,235,.48);border:1.5px solid var(--accent)"></span>Top ${topN} location</div>`);
+      if (rankMode === 'excess') {
+        rows.push(`<div class="leg-row"><span style="width:11px;height:11px;border-radius:50%;background:rgba(37,99,235,.15);border:1.5px dashed var(--accent)"></span>Hidden risk</div>`);
+      }
+    }
+    if (map.hasLayer(hrnLayer)) {
+      rows.push(`<div style="margin-top:2px"><div style="color:var(--text-2);margin-bottom:3px">High Risk Network</div><div style="display:flex;gap:8px;font-size:11px"><span><span class="tier-dot" style="background:var(--hrn-high)"></span> High</span><span><span class="tier-dot" style="background:var(--hrn-mod)"></span> Mod</span><span><span class="tier-dot" style="background:var(--hrn-low);border:1px solid var(--hrn-low-edge)"></span> Low</span></div></div>`);
+    }
+    if (map.hasLayer(dotsLayer)) {
+      rows.push(`<div class="leg-row"><span style="width:9px;height:9px;border-radius:50%;background:var(--green);border:1px solid #fff;margin:0 2px"></span>Single crash dot</div>`);
+    }
+    $('leg-body').innerHTML = rows.join('') || '<div style="color:var(--text-3)">No overlays active</div>';
+  }
+  $('leg-toggle').addEventListener('click', () => $('legend-box').classList.toggle('collapsed'));
+
+  // Popovers toggle
+  function closePopovers() {
+    $('pop-layers').classList.remove('open');
+    $('pop-basemap').classList.remove('open');
+    $('btn-layers').classList.remove('active');
+    $('btn-basemap').classList.remove('active');
+  }
+  $('btn-layers').addEventListener('click', e => {
+    stop(e);
+    const was = $('pop-layers').classList.contains('open');
+    closePopovers();
+    if (!was) { $('pop-layers').classList.add('open'); $('btn-layers').classList.add('active'); }
+  });
+  $('btn-basemap').addEventListener('click', e => {
+    stop(e);
+    const was = $('pop-basemap').classList.contains('open');
+    closePopovers();
+    if (!was) { $('pop-basemap').classList.add('open'); $('btn-basemap').classList.add('active'); }
+  });
+  $('close-layers').addEventListener('click', closePopovers);
+  $('close-basemap').addEventListener('click', closePopovers);
+
+  $('bm-grid').addEventListener('click', e => {
+    const opt = e.target.closest('.bm-opt');
+    if (!opt) return;
+    currentBasemapMode = opt.dataset.bm;
+    document.querySelectorAll('.bm-opt').forEach(b => b.classList.toggle('active', b === opt));
+    applyBasemap();
+    syncHash();
+    toast(`Map: ${opt.querySelector('.bm-opt-name').textContent}`);
+  });
+
+  // Theme, Zoom, Reset View
+  $('btn-theme').addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    setTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+  $('btn-zoom-in').addEventListener('click', () => map.zoomIn());
+  $('btn-zoom-out').addEventListener('click', () => map.zoomOut());
+
+  function resetView() {
+    map.closePopup();
+    userMovedView = false;
+    restoringState = true;
+    const padLeft = document.body.classList.contains('sb-collapsed') || window.innerWidth <= 860 ? 20 : 390;
+    map.flyToBounds(HOME, { paddingTopLeft: [padLeft, 48], paddingBottomRight: [30, 30], duration: 0.7 });
+    setTimeout(() => { restoringState = false; syncHash(); }, 800);
+  }
+  $('btn-home').addEventListener('click', () => { resetView(); toast('View reset to Lincoln'); });
+
+  // ==================== SHAREABLE / BOOKMARKABLE URL STATE ====================
+  function syncHash(forceView = false) {
+    if (restoringState) return;
+    const p = new URLSearchParams();
+    if (activeTab !== 'filters') p.set('tab', activeTab);
+    if (rankMode !== 'count') p.set('rank', rankMode);
+    if (topN !== 25) p.set('top', String(topN));
+
+    const onLayers = [];
+    if (map.hasLayer(heatLayer)) onLayers.push('heat');
+    if (map.hasLayer(ksiLayer)) onLayers.push('ksi');
+    if (map.hasLayer(topLayer)) onLayers.push('top');
+    if (map.hasLayer(hrnLayer)) onLayers.push('hrn');
+    if (map.hasLayer(dotsLayer)) onLayers.push('dots');
+    const lyrStr = onLayers.join(',');
+    if (lyrStr !== 'heat,ksi') p.set('layers', lyrStr);
+
+    const theme = document.documentElement.getAttribute('data-theme');
+    if (theme === 'dark') p.set('theme', 'dark');
+    if (currentBasemapMode !== 'auto') p.set('bm', currentBasemapMode);
+
+    if (customRange) { p.set('from', customRange[0]); p.set('to', customRange[1]); }
+    else if (activeQuarter) p.set('qtr', activeQuarter);
+    else if ($('month').value !== '') {
+      p.set('mo', $('month').value);
+      if ($('week').value !== '') p.set('wk', $('week').value);
+      if ($('day').value !== '') p.set('dy', $('day').value);
+    }
+    if (activeDowDay >= 0) p.set('dow', String(activeDowDay));
+    else if (activeDow !== 'all') p.set('dow', activeDow);
+    if (activeStreet) p.set('st', STREETS[activeStreet]);
+
+    for (const g of GROUPS) {
+      const checked = g.boxes.filter(b => b.checked).map(b => b.value);
+      if (checked.length < g.options.length) p.set(g.id, checked.join(','));
+    }
+
+    if (forceView || userMovedView) {
+      const c = map.getCenter();
+      p.set('view', `${c.lat.toFixed(4)},${c.lng.toFixed(4)},${map.getZoom()}`);
+    }
+
+    const qs = p.toString();
+    const nextUrl = qs ? `#${qs}` : (window.location.pathname + window.location.search);
+    try { window.history.replaceState(null, '', nextUrl); } catch (_) {}
+  }
+
+  function restoreFromHash() {
+    const raw = window.location.hash.replace(/^#/, '');
+    if (!raw) return false;
+    let p;
+    try { p = new URLSearchParams(raw); } catch (_) { return false; }
+    restoringState = true;
+    let restoredView = false;
+
+    const bm = p.get('bm');
+    if (bm && (bm === 'auto' || BASEMAPS[bm])) {
+      currentBasemapMode = bm;
+      document.querySelectorAll('.bm-opt').forEach(b => b.classList.toggle('active', b.dataset.bm === bm));
+    }
+    const theme = p.get('theme');
+    if (theme === 'dark' || theme === 'light') setTheme(theme, true);
+    else applyBasemap();
+
+    if (p.has('from') || p.has('to')) {
+      $('date-from').value = p.get('from') || `${YEAR}-01-01`;
+      $('date-to').value = p.get('to') || `${YEAR}-12-31`;
+      customRange = [$('date-from').value, $('date-to').value];
+    } else if (p.has('qtr') && ['1','2','3','4'].includes(p.get('qtr'))) {
+      activeQuarter = p.get('qtr');
+      document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.qtr === activeQuarter));
+      syncDateInputs();
+    } else if (p.has('mo')) {
+      const mo = p.get('mo');
+      if (/^\d+$/.test(mo) && +mo >= 0 && +mo <= 11) {
+        $('month').value = mo;
+        fillSelect($('week'), 'All weeks', weeksOfMonth(+mo).map(([a, b]) => [
+          a === b ? fmt(utc(YEAR, +mo, a), { month: 'short', day: 'numeric' })
+                  : `${fmt(utc(YEAR, +mo, a), { month: 'short', day: 'numeric' })} – ${b}`,
+          `${a}-${b}`
+        ]));
+        const wk = p.get('wk');
+        if (wk && [...$('week').options].some(o => o.value === wk)) {
+          $('week').value = wk;
+          const [a, b] = wk.split('-').map(Number), days = [];
+          for (let d = a; d <= b; d++) {
+            days.push([fmt(utc(YEAR, +mo, d), { weekday: 'short', month: 'short', day: 'numeric' }), iso(utc(YEAR, +mo, d))]);
+          }
+          fillSelect($('day'), 'All days', days);
+          const dy = p.get('dy');
+          if (dy && [...$('day').options].some(o => o.value === dy)) $('day').value = dy;
+        }
+        syncDateInputs();
+      }
+    }
+
+    const dow = p.get('dow');
+    if (dow === 'weekday' || dow === 'weekend') {
+      activeDow = dow;
+      document.querySelectorAll('#dow-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.dow === dow));
+    } else if (dow !== null && /^[0-6]$/.test(dow)) {
+      activeDowDay = +dow;
+      document.querySelectorAll('#dow-btns .seg-btn').forEach(b => b.classList.remove('active'));
+    }
+
+    const st = p.get('st');
+    if (st) {
+      const idx = STREETS.findIndex(s => s.toLowerCase() === st.toLowerCase());
+      if (idx > 0) activeStreet = idx;
+    }
+
+    let anyGroupChanged = false;
+    for (const g of GROUPS) {
+      if (p.has(g.id)) {
+        const picked = new Set(p.get(g.id).split(',').filter(Boolean));
+        g.boxes.forEach(b => b.checked = picked.has(b.value));
+        anyGroupChanged = true;
+      }
+    }
+    if (anyGroupChanged || activeQuarter || activeStreet || customRange || $('month').value !== '' || activeDow !== 'all' || activeDowDay >= 0) {
+      clearPresetHighlight();
+    }
+
+    const rank = p.get('rank');
+    if (rank === 'excess' || rank === 'count') {
+      rankMode = rank;
+      document.querySelectorAll('#rank-mode-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.rank === rankMode));
+    }
+    const tn = +p.get('top');
+    if ([10, 25, 50].includes(tn)) setTopN(tn);
+
+    if (p.has('layers')) {
+      const set = new Set(p.get('layers').split(',').filter(Boolean));
+      ['heat', 'ksi', 'top', 'hrn', 'dots'].forEach(name => setLayerVisible(name, set.has(name)));
+    }
+
+    const tab = p.get('tab');
+    if (tab && ['filters', 'top25', 'analytics', 'about'].includes(tab)) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.toggle('active', el.id === 'pane-' + tab));
+    }
+
+    const vw = p.get('view');
+    if (vw) {
+      const parts = vw.split(',').map(Number);
+      if (parts.length === 3 && parts.every(Number.isFinite) && parts[2] >= 8 && parts[2] <= 19) {
+        map.setView([parts[0], parts[1]], parts[2], { animate: false });
+        userMovedView = true;
+        restoredView = true;
+      }
+    }
+
+    restoringState = false;
+    return restoredView;
+  }
+
+  let viewSyncTimer;
+  map.on('dragend zoomend', () => {
+    if (restoringState) return;
+    userMovedView = true;
+    clearTimeout(viewSyncTimer);
+    viewSyncTimer = setTimeout(() => syncHash(), 180);
+  });
+
+  $('btn-share').addEventListener('click', async () => {
+    syncHash(true);
+    const url = window.location.href;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+        toast('Link copied — bookmark or share this view!');
+        return;
+      }
+    } catch (_) {}
+    toast('URL updated — bookmark or copy from address bar!');
+  });
+
+  // Export Filtered CSV
+  $('btn-export').addEventListener('click', () => {
+    const header = ['Case_No','Date','Location','Latitude','Longitude','Severity','KSI','Mode','Weather','Light','Time_of_Day','HRN_Tier','Location_Key'];
+    const rows = [header.join(',')];
+    for (const c of lastFiltered) {
+      const vals = [
+        c[12], c[3], `"${String(c[4]).replace(/"/g, '""')}"`, c[0], c[1],
+        `"${G.severity.options[c[7]]}"`, c[6], `"${G.mode.options[c[2]]}"`,
+        `"${G.weather.options[c[11]]}"`, `"${G.light.options[c[8]]}"`, `"${G.time.options[c[9]]}"`,
+        `"${TIERS[c[10]]}"`, c[5]
+      ];
+      rows.push(vals.join(','));
+    }
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `lincoln_crashes_${YEAR}_filtered_${lastFiltered.length}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast(`Exported ${lastFiltered.length.toLocaleString()} crashes to CSV`);
+  });
+
+  // Sidebar Tabs & Collapse
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.tab;
+      activeTab = t;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + t));
+      if (t === 'top25' && !map.hasLayer(topLayer)) {
+        setLayerVisible('top', true);
+        toast(`Top ${topN} layer turned on`);
+      } else {
+        syncHash();
+      }
+    });
+  });
+
+  function toggleSidebar(collapse) {
+    const sb = $('sidebar');
+    const willCollapse = typeof collapse === 'boolean' ? collapse : !sb.classList.contains('collapsed');
+    sb.classList.toggle('collapsed', willCollapse);
+    document.body.classList.toggle('sb-collapsed', willCollapse);
+    $('reopen-btn').classList.toggle('show', willCollapse);
+  }
+  $('collapse-btn').addEventListener('click', () => toggleSidebar(true));
+  $('reopen-btn').addEventListener('click', () => toggleSidebar(false));
+
+  // Prevent map scroll/click bleeding through UI panels
+  ['sidebar', 'search-wrap', 'toolbar', 'pop-layers', 'pop-basemap', 'legend-box'].forEach(id => {
+    L.DomEvent.disableClickPropagation($(id));
+    L.DomEvent.disableScrollPropagation($(id));
+  });
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#pop-layers, #pop-basemap, #btn-layers, #btn-basemap')) closePopovers();
+    if (!e.target.closest('#search-wrap')) searchRes.classList.remove('open');
+  }, true);
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    const inField = e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA';
+    if (e.key === 'Escape') {
+      map.closePopup();
+      closePopovers();
+      searchRes.classList.remove('open');
+      if (inField) e.target.blur();
+      return;
+    }
+    if (inField) return;
+    if (e.key === '/') { e.preventDefault(); searchInput.focus(); searchInput.select(); }
+    else if (e.key === 't' || e.key === 'T') { $('btn-theme').click(); }
+    else if (e.key === 'r' || e.key === 'R') { resetView(); toast('View reset to Lincoln'); }
+    else if (e.key === '[') { toggleSidebar(); }
+  });
+
+  // ==================== INITIAL RENDER ====================
+  restoringState = true;
+  if (window.innerWidth <= 860) toggleSidebar(true);
+  setTheme(savedTheme === 'dark' ? 'dark' : 'light', true);
+  const hasCustomView = restoreFromHash();
+  restoringState = false;
+  apply();
+  if (!hasCustomView) {
+    restoringState = true;
+    const initPad = window.innerWidth <= 860 ? 20 : 390;
+    map.fitBounds(HOME, { paddingTopLeft: [initPad, 48], paddingBottomRight: [30, 30] });
+    setTimeout(() => { restoringState = false; }, 250);
+  }
+})();
+</script>
+</body>
+</html>
