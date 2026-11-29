@@ -20,7 +20,12 @@ The City of Lincoln gave our team its full 2025 crash records. The question was 
 - **Hypothesis tests** (binomial and Poisson) of seven of the plan's headline statistics against 2025.
 - **Safety performance functions** fit by maximum likelihood to a zero-truncated negative binomial, then **empirical Bayes** estimates to rank 925 intersections by excess crashes for their traffic volume.
 - **Singular value decomposition** of crash conditions (weather, light, time of day) at the 47 highest-crash locations.
+<<<<<<< HEAD
 - An **[interactive crash map](https://lincoln-crash-map-2025.pages.dev/)** for City staff, filterable by severity, travel mode, street corridor, date, light, time of day, weather and risk tier, with live charts, Top 10/25/50 rankings and shareable URL views.
+=======
+- An **[interactive crash map](https://coopermalone.github.io/project_portfolio/vision-zero-crash-analysis/figures/crash_map.html)** for City staff, filterable by severity, travel mode, date, light and time of day.
+**[Open the interactive crash map →](https://vision-zero-crash-analysis-map.netlify.app/)**
+>>>>>>> e0ade8aefcd1e4626e373b6dbd058c510e67369b
 
 ## Lane Marker Detection
 **Individual project**
