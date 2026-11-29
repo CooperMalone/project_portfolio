@@ -13,7 +13,7 @@ Data science, statistics and machine learning projects from my work at the Unive
 ## Vision Zero Crash Analysis
 **Team of 3 · client: City of Lincoln · in progress**
 
-<a href="./vision-zero-crash-analysis"><img src="./vision-zero-crash-analysis/figures/adt_excess_top20.png" alt="Intersections with the most crashes above what their traffic predicts" width="720"></a>
+<a href="https://lincoln-crash-map-2025.pages.dev/"><img src="./vision-zero-crash-analysis/figures/crash_map_preview.png" alt="Interactive 2025 Lincoln crash density map — click to explore" width="720"></a>
 
 The City of Lincoln gave our team its full 2025 crash records. The question was whether its *Vision Zero Action Plan*, built on 2014–2023 data, still describes the city's streets. I wrote the analysis pipeline:
 
