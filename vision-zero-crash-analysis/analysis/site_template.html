@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Connecting the Dots: Lincoln Vision Zero 2025 Crash Analysis</title>
+<script>if(!window.matchMedia||!window.matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('js-anim');</script>
+<meta name="description" content="Updating Lincoln's Vision Zero initiative and the Safe Streets Lincoln Vision Zero Action Plan (2014–2023) with all 6,776 crashes from 2025: hypothesis tests, Empirical Bayes excess-crash modeling, hotspot and driver-characteristic SVD, internal driver conditions, and an interactive crash map." />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23dc2626'/%3E%3Cstop offset='.55' stop-color='%23ea580c'/%3E%3Cstop offset='1' stop-color='%232563eb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M16 25s-6-3.4-6-8.9a6 6 0 1 1 12 0c0 5.5-6 8.9-6 8.9z' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23fff'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --radius-xl: 18px;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+
+    /* Light theme (matches interactive map) */
+    --bg: #f4f6fa;
+    --bg-hero: linear-gradient(180deg, #ffffff 0%, #eef2f8 100%);
+    --surface: #ffffff;
+    --surface-glass: rgba(255, 255, 255, 0.86);
+    --surface-subtle: #f1f5f9;
+    --surface-hover: #e8eef7;
+    --border: rgba(15, 23, 42, 0.10);
+    --border-strong: rgba(15, 23, 42, 0.18);
+    --text: #0f172a;
+    --text-2: #475569;
+    --text-3: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --accent-border: rgba(37, 99, 235, 0.28);
+    --accent-text: #1d4ed8;
+    --fatal: #991b1b;
+    --fatal-soft: rgba(153, 27, 27, 0.11);
+    --serious: #c2410c;
+    --serious-soft: rgba(234, 88, 12, 0.12);
+    --green: #15803d;
+    --green-soft: rgba(22, 163, 74, 0.12);
+    --purple: #6d28d9;
+    --purple-soft: rgba(109, 40, 217, 0.11);
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
+    --fig-bg: #ffffff;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --bg-hero: linear-gradient(180deg, #0f172a 0%, #0b1120 100%);
+    --surface: #111827;
+    --surface-glass: rgba(15, 23, 42, 0.85);
+    --surface-subtle: #1e293b;
+    --surface-hover: #26354d;
+    --border: rgba(148, 163, 184, 0.15);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --text: #f1f5f9;
+    --text-2: #cbd5e1;
+    --text-3: #94a3b8;
+    --accent: #3b82f6;
+    --accent-hover: #60a5fa;
+    --accent-soft: rgba(59, 130, 246, 0.16);
+    --accent-border: rgba(96, 165, 250, 0.40);
+    --accent-text: #60a5fa;
+    --fatal: #fca5a5;
+    --fatal-soft: rgba(239, 68, 68, 0.18);
+    --serious: #fb923c;
+    --serious-soft: rgba(249, 115, 22, 0.18);
+    --green: #4ade80;
+    --green-soft: rgba(34, 197, 94, 0.16);
+    --purple: #c084fc;
+    --purple-soft: rgba(168, 85, 247, 0.18);
+    --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 10px 32px rgba(0, 0, 0, 0.42);
+    --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.62);
+    --fig-bg: #ffffff;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; font-family: var(--font); font-size: 15px; line-height: 1.62;
+    color: var(--text); background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-text); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.86em;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .container { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+
+  /* Sticky Nav */
+  .nav {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--surface-glass);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 1140px; margin: 0 auto; padding: 11px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 14.5px; letter-spacing: -0.02em; }
+  .brand:hover { text-decoration: none; }
+  .brand-logo {
+    width: 30px; height: 30px; border-radius: 9px; flex: none;
+    background: linear-gradient(135deg, #dc2626 0%, #ea580c 55%, #2563eb 100%);
+    display: grid; place-items: center; color: #fff;
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+  }
+  .nav-links { display: flex; align-items: center; gap: 6px; }
+  .nav-link {
+    color: var(--text-2); font-size: 13.5px; font-weight: 600;
+    padding: 6px 11px; border-radius: 8px; transition: all .15s;
+  }
+  .nav-link:hover { background: var(--surface-hover); color: var(--text); text-decoration: none; }
+  .nav-actions { display: flex; align-items: center; gap: 8px; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-2); cursor: pointer;
+    display: grid; place-items: center; transition: all .15s;
+  }
+  .icon-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border-strong); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: var(--font); font-size: 13.5px; font-weight: 600;
+    padding: 9px 16px; border-radius: 10px; cursor: pointer;
+    border: 1px solid transparent; transition: all .16s var(--ease);
+    text-decoration: none !important; white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent); color: #fff;
+    box-shadow: 0 3px 12px rgba(37, 99, 235, 0.28);
+  }
+  .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+  .btn-secondary {
+    background: var(--surface); color: var(--text); border-color: var(--border-strong);
+  }
+  .btn-secondary:hover { background: var(--surface-hover); border-color: var(--accent-border); }
+  .btn-muted {
+    background: var(--surface-subtle); color: var(--text-3); border-color: var(--border);
+    cursor: default;
+  }
+  .btn-muted:hover { background: var(--surface-subtle); color: var(--text-3); }
+  .btn-sm { font-size: 12.5px; padding: 6px 12px; border-radius: 8px; }
+
+  /* Hero */
+  .hero {
+    background: var(--bg-hero);
+    border-bottom: 1px solid var(--border);
+    padding: 46px 0 42px;
+  }
+  .hero-grid {
+    display: grid; grid-template-columns: 1.05fr 1fr; gap: 36px; align-items: center;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--accent-text); background: var(--accent-soft);
+    border: 1px solid var(--accent-border); padding: 4px 11px; border-radius: 99px;
+    margin-bottom: 14px;
+  }
+  h1 {
+    margin: 0 0 6px; font-size: clamp(32px, 4vw, 46px); font-weight: 800;
+    line-height: 1.08; letter-spacing: -0.035em; color: var(--text);
+  }
+  .hero-sub {
+    margin: 0 0 8px; font-size: clamp(17px, 1.9vw, 21px); font-weight: 600;
+    line-height: 1.3; letter-spacing: -0.015em; color: var(--text-2);
+  }
+  .hero-byline {
+    margin: 0 0 16px; font-size: 13px; font-weight: 600; color: var(--text-3);
+  }
+  .lead {
+    margin: 0 0 22px; font-size: 15px; color: var(--text-2); max-width: 54ch;
+  }
+  .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+  .deep-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .deep-lbl { font-size: 11.5px; font-weight: 600; color: var(--text-3); margin-right: 2px; }
+  .deep-chip {
+    font-size: 12px; font-weight: 600; color: var(--text-2);
+    background: var(--surface); border: 1px solid var(--border-strong);
+    padding: 4px 10px; border-radius: 99px; transition: all .15s;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .deep-chip:hover { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); text-decoration: none; }
+  .deep-chip.is-soon {
+    color: var(--text-3); background: var(--surface-subtle);
+    border-style: dashed; border-color: var(--border-strong); cursor: default;
+  }
+  .deep-chip.is-soon:hover { border-color: var(--border-strong); color: var(--text-3); background: var(--surface-subtle); }
+
+  .hero-card {
+    position: relative; display: block; border-radius: var(--radius-xl); overflow: hidden;
+    border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg);
+    background: #0b1120; transition: transform .22s var(--ease), box-shadow .22s var(--ease);
+  }
+  .hero-card:hover { transform: translateY(-3px); box-shadow: 0 26px 60px rgba(15, 23, 42, 0.24); }
+  .hero-card img { display: block; width: 100%; height: auto; }
+  .hero-card-pill {
+    position: absolute; right: 12px; bottom: 12px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 99px;
+    background: rgba(15, 23, 42, 0.82); color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    font-size: 12px; font-weight: 600;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    transition: background .16s var(--ease), transform .16s var(--ease);
+  }
+  .hero-card:hover .hero-card-pill { background: var(--accent); border-color: rgba(255,255,255,.32); transform: translateY(-1px); }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    margin-top: 32px;
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 16px 18px; box-shadow: var(--shadow-sm);
+  }
+  .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .kpi-k { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+  .kpi-v { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 12.5px; color: var(--text-2); margin-top: 5px; line-height: 1.4; }
+
+  /* Badges / Pills */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; white-space: nowrap;
+  }
+  .badge-sig { background: var(--serious-soft); color: var(--serious); }
+  .badge-good { background: var(--green-soft); color: var(--green); }
+  .badge-warn { background: var(--purple-soft); color: var(--purple); }
+  .badge-muted { background: var(--surface-subtle); color: var(--text-3); }
+
+  /* Sections */
+  section.sec { padding: 54px 0; border-bottom: 1px solid var(--border); scroll-margin-top: 66px; }
+  section.sec:last-of-type { border-bottom: none; }
+  .sec-head {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap; margin-bottom: 22px;
+  }
+  .sec-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sec-num {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--accent-text); margin-bottom: 4px;
+  }
+  h2 {
+    margin: 0; font-size: clamp(22px, 2.5vw, 29px); font-weight: 800;
+    letter-spacing: -0.025em; line-height: 1.2;
+  }
+  .sec-desc { margin: 8px 0 0; color: var(--text-2); max-width: 72ch; font-size: 14.5px; }
+
+  /* Cards & Panels */
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 20px 22px; box-shadow: var(--shadow-sm);
+  }
+  .panel-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+  }
+  .panel-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--text); }
+  .panel-sub { margin: 3px 0 0; font-size: 13px; color: var(--text-2); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .stack { display: flex; flex-direction: column; gap: 20px; }
+
+  /* Chart Switcher */
+  .fig-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .fig-tab {
+    border: 1px solid var(--border-strong); background: var(--surface-subtle); color: var(--text-2);
+    font-family: var(--font); font-size: 12.5px; font-weight: 600;
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; transition: all .15s;
+  }
+  .fig-tab:hover { background: var(--surface-hover); color: var(--text); }
+  .fig-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .fig-stage {
+    background: var(--fig-bg); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md); padding: 12px; overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.04);
+  }
+  .fig-stage img {
+    display: block; width: 100%; height: auto; max-height: 540px; object-fit: contain;
+    margin: 0 auto; cursor: zoom-in;
+    transition: opacity .22s var(--ease), transform .24s var(--ease);
+  }
+  .fig-stage img.switching { opacity: 0; transform: scale(.988); }
+  .fig-cap {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-top: 10px; font-size: 12.5px; color: var(--text-3);
+  }
+  .zoom-hint {
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    font-weight: 600; color: var(--text-3);
+  }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th {
+    text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--text-3); padding: 10px 10px;
+    border-bottom: 2px solid var(--border-strong); white-space: nowrap;
+  }
+  td {
+    padding: 10px 10px; border-bottom: 1px solid var(--border);
+    color: var(--text); vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--surface-subtle); }
+  tfoot td {
+    padding: 10px 10px; border-top: 2px solid var(--border-strong); border-bottom: none;
+    background: var(--surface-subtle); font-weight: 600; color: var(--text);
+  }
+  .src-ref {
+    display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 600;
+    color: var(--text-3); background: var(--surface-subtle);
+    border: 1px solid var(--border); padding: 1px 6px; border-radius: 99px;
+    vertical-align: middle; white-space: nowrap;
+  }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .map-go {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 11.5px; font-weight: 700; color: var(--accent-text);
+    background: var(--accent-soft); padding: 3px 8px; border-radius: 6px;
+    white-space: nowrap;
+  }
+  .map-go:hover { background: var(--accent); color: #fff; text-decoration: none; }
+
+  /* Method & Info Cards */
+  .method-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .method-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 16px 18px;
+  }
+  .method-card h3 { margin: 0 0 6px; font-size: 14.5px; font-weight: 700; color: var(--text); }
+  .method-card p { margin: 0; font-size: 13.5px; color: var(--text-2); }
+  .impact-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: var(--radius-md); padding: 18px 20px; box-shadow: var(--shadow-sm);
+    transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease);
+  }
+  .impact-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .impact-card.is-ped { border-top-color: var(--serious); }
+  .impact-card.is-impair { border-top-color: var(--fatal); }
+  .impact-card.is-screen { border-top-color: var(--accent); }
+  .impact-card.is-data { border-top-color: var(--purple); }
+  .impact-tag {
+    display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .05em; color: var(--text-3); margin-bottom: 6px;
+  }
+  .impact-card h3 { margin: 0 0 8px; font-size: 15.5px; font-weight: 700; color: var(--text); }
+  .impact-card p { margin: 0; font-size: 13.5px; color: var(--text-2); line-height: 1.58; }
+  .clean-list {
+    margin: 4px 0 0; padding-left: 18px;
+    font-size: 13.2px; color: var(--text-2); line-height: 1.55;
+  }
+  .clean-list li { margin-bottom: 4px; }
+  .clean-list li:last-child { margin-bottom: 0; }
+  .callout {
+    background: var(--accent-soft); border: 1px solid var(--accent-border);
+    border-radius: var(--radius-md); padding: 13px 16px;
+    font-size: 13.5px; color: var(--text); margin-top: 16px;
+  }
+
+  /* Lightbox */
+  #lightbox {
+    position: fixed; inset: 0; z-index: 9999; background: rgba(2, 6, 23, 0.90);
+    backdrop-filter: blur(8px); display: none; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    padding: 24px; cursor: zoom-out;
+  }
+  #lightbox.open { display: flex; }
+  #lb-figure {
+    margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    max-width: 96vw; cursor: default;
+  }
+  #lightbox img {
+    max-width: 96vw; max-height: 82vh; border-radius: 12px;
+    background: #fff; padding: 8px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7);
+  }
+  #lb-cap {
+    max-width: 78ch; text-align: center; font-size: 13.5px; line-height: 1.5;
+    color: #e2e8f0; background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 8px 14px; border-radius: 10px;
+  }
+  #lb-cap:empty { display: none; }
+  #lb-close {
+    position: fixed; top: 16px; right: 20px; width: 38px; height: 38px;
+    border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
+    background: rgba(15, 23, 42, 0.85); color: #fff; font-size: 22px;
+    cursor: pointer; display: grid; place-items: center; transition: background .15s;
+  }
+  #lb-close:hover { background: rgba(37, 99, 235, 0.9); }
+
+  /* Mobile Section Jump Bar */
+  .mobile-nav {
+    display: none;
+    overflow-x: auto; scrollbar-width: none;
+    border-top: 1px solid var(--border);
+    padding: 6px 16px; gap: 6px;
+  }
+  .mobile-nav::-webkit-scrollbar { display: none; }
+  .mobile-nav .nav-link { white-space: nowrap; font-size: 12.5px; padding: 4px 10px; }
+
+  /* Back to Top Button */
+  #back-top {
+    position: fixed; right: 20px; bottom: 20px; z-index: 90;
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid var(--border-strong); background: var(--surface);
+    color: var(--text); box-shadow: var(--shadow-md); cursor: pointer;
+    display: grid; place-items: center;
+    opacity: 0; pointer-events: none; transform: translateY(8px);
+    transition: opacity .2s var(--ease), transform .2s var(--ease), background .15s, border-color .15s;
+  }
+  #back-top.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  #back-top:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* Footer */
+  footer {
+    padding: 34px 0 44px; color: var(--text-3); font-size: 13px;
+    border-top: 1px solid var(--border); background: var(--surface);
+  }
+  .foot-inner {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 20px; flex-wrap: wrap;
+  }
+  .foot-links { display: flex; gap: 16px; flex-wrap: wrap; font-weight: 600; }
+
+  /* Scroll progress bar & active nav */
+  #scroll-bar {
+    position: absolute; left: 0; bottom: -1px; height: 2px; width: 0;
+    background: linear-gradient(90deg, #dc2626 0%, #ea580c 45%, #2563eb 100%);
+    pointer-events: none; transition: width .08s linear;
+  }
+  .nav-link.active { color: var(--accent-text); background: var(--accent-soft); }
+
+  /* Subtle hover lifts */
+  .kpi, .method-card { transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease); }
+  .kpi:hover, .method-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--accent-border); }
+
+  /* Entrance & scroll-reveal animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes lbIn {
+    from { opacity: 0; transform: scale(.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .js-anim .hero-stagger { opacity: 0; animation: fadeUp .55s var(--ease) both; }
+  .js-anim .hero-stagger.d1 { animation-delay: .04s; }
+  .js-anim .hero-stagger.d2 { animation-delay: .10s; }
+  .js-anim .hero-stagger.d3 { animation-delay: .16s; }
+  .js-anim .hero-stagger.d4 { animation-delay: .22s; }
+  .js-anim .hero-stagger.d5 { animation-delay: .28s; }
+  .js-anim .hero-stagger.d6 { animation-delay: .18s; }
+  .js-anim .kpi { opacity: 0; animation: fadeUp .52s var(--ease) both; }
+  .js-anim .kpi:nth-child(1) { animation-delay: .26s; }
+  .js-anim .kpi:nth-child(2) { animation-delay: .33s; }
+  .js-anim .kpi:nth-child(3) { animation-delay: .40s; }
+  .js-anim .kpi:nth-child(4) { animation-delay: .47s; }
+
+  .js-anim .reveal {
+    opacity: 0; transform: translateY(18px);
+    transition: opacity .55s var(--ease), transform .55s var(--ease);
+  }
+  .js-anim .reveal.in { opacity: 1; transform: translateY(0); }
+
+  #lightbox.open img { animation: lbIn .22s var(--ease) both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .js-anim .hero-stagger, .js-anim .kpi, .js-anim .reveal {
+      opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important;
+    }
+    .kpi:hover, .method-card:hover, .impact-card:hover, .hero-card:hover, .btn-primary:hover { transform: none !important; }
+  }
+
+  @media (max-width: 940px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .grid-2, .method-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .mobile-nav { display: flex; }
+    section.sec { scroll-margin-top: 102px; }
+  }
+  @media (max-width: 540px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .container, .nav-inner { padding-left: 16px; padding-right: 16px; }
+    section.sec { padding: 40px 0; }
+    .panel { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Top Navigation -->
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top">
+      <span class="brand-logo" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>
+      </span>
+      <span>Connecting the Dots · 2025</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Page sections">
+      <a class="nav-link" href="#findings">Action Plan vs. 2025</a>
+      <a class="nav-link" href="#hotspots">Hotspots</a>
+      <a class="nav-link" href="#conditions">Conditions</a>
+      <a class="nav-link" href="#drivers">Drivers</a>
+      <a class="nav-link" href="#implications">Implications</a>
+      <a class="nav-link" href="#methods">Data &amp; Methods</a>
+    </nav>
+
+    <div class="nav-actions">
+      <button id="btn-theme" class="icon-btn" type="button" title="Toggle Light / Dark theme" aria-label="Toggle Light or Dark theme">
+        <svg id="ico-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg id="ico-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+      <a class="btn btn-primary btn-sm" href="crash_map.html">
+        <span>Interactive Map</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="Page sections">
+    <a class="nav-link" href="#findings">Action Plan vs. 2025</a>
+    <a class="nav-link" href="#hotspots">Hotspots</a>
+    <a class="nav-link" href="#conditions">Conditions</a>
+    <a class="nav-link" href="#drivers">Drivers</a>
+    <a class="nav-link" href="#map-layers">Map Layers</a>
+    <a class="nav-link" href="#implications">Implications</a>
+    <a class="nav-link" href="#methods">Data &amp; Methods</a>
+  </nav>
+  <div id="scroll-bar" aria-hidden="true"></div>
+</header>
+
+<!-- Hero Section -->
+<section class="hero" id="top">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow hero-stagger d1">MATH 435 · University of Nebraska–Lincoln · Lincoln Vision Zero</div>
+        <h1 class="hero-stagger d2">Connecting the Dots:</h1>
+        <p class="hero-sub hero-stagger d2">An Update of the City's Crash Analysis with 2025 Data</p>
+        <p class="hero-byline hero-stagger d3">Cooper Malone, Linda Ngo, and Sophia Thompson</p>
+        <p class="lead hero-stagger d3">
+          Updating Lincoln's <strong>Vision Zero</strong> analysis, originally published in the
+          <em>Safe Streets Lincoln Vision Zero Action Plan</em> (2014–2023), using all
+          <strong>__N_TOTAL__ police-reported crashes from 2025</strong> to test whether its headline
+          benchmarks, high-risk corridors, and intersection priorities still hold.
+        </p>
+
+        <div class="hero-ctas hero-stagger d4">
+          <a class="btn btn-primary" href="crash_map.html">Launch Interactive Crash Map →</a>
+          <a class="btn btn-secondary" href="#findings">Read the Findings ↓</a>
+        </div>
+
+        <div class="deep-row hero-stagger d5">
+          <span class="deep-lbl">Jump to map view:</span>
+          <a class="deep-chip" href="crash_map.html#severity=0&mode=1">Pedestrian KSI →</a>
+          <a class="deep-chip" href="crash_map.html#tab=top25&rank=excess&layers=heat,ksi,top">Top 25 Above Expected →</a>
+          <a class="deep-chip" href="crash_map.html#hrn=2&layers=heat,ksi,hrn">High-Risk Corridors →</a>
+          <a class="deep-chip" href="crash_map.html#light=2,3">Night / Dark →</a>
+        </div>
+
+        <div class="deep-row hero-stagger d5" style="margin-top:9px">
+          <span class="deep-lbl">Project files:</span>
+          <a class="deep-chip" href="Connecting_the_Dots_Presentation.pdf" target="_blank" rel="noopener">Presentation Slides (PDF) ↗</a>
+          <span class="deep-chip is-soon" aria-disabled="true" title="The final report PDF will be linked here once finalized">Full Report (PDF) · Coming Soon</span>
+        </div>
+      </div>
+
+      <a class="hero-card hero-stagger d6" href="crash_map.html" title="Open the full-screen interactive 2025 Lincoln crash map">
+        <img src="crash_map_preview.png" alt="Interactive 2025 Lincoln crash density map preview" />
+        <span class="hero-card-pill" aria-hidden="true">Open Interactive Map ↗</span>
+      </a>
+    </div>
+
+    <!-- Headline KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-top">
+          <span class="kpi-k">2025 Crashes</span>
+          <span class="badge badge-muted">__N_LOCATIONS__ locations</span>
+        </div>
+        <div class="kpi-v">__N_TOTAL__</div>
+        <div class="kpi-sub">__N_MAPPED__ mapped on street grid; __N_INTERSECTIONS__ at intersections, __N_MIDBLOCK__ midblock.</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span class="kpi-k">KSI Crashes</span>
+          <span class="badge badge-good">−22% vs. Action Plan</span>
+        </div>
+        <div class="kpi-v">__N_KSI__</div>
+        <div class="kpi-sub">__N_FATAL__ fatal (18 killed) &amp; __N_SERIOUS__ serious-injury (93 seriously injured). Down from 130.5/yr in 2014–2023 (<em>p</em> = 0.006).</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span class="kpi-k">Pedestrian KSI</span>
+          <span class="badge badge-sig">Nearly 2× Action Plan</span>
+        </div>
+        <div class="kpi-v">__PED_PCT__%</div>
+        <div class="kpi-sub">__PED_COUNT__ of __N_KSI__ KSI crashes vs. 11.0% in the 2014–2023 Action Plan (<em>p</em> = __PED_P__, passes Bonferroni).</div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-top">
+          <span class="kpi-k">Hidden Risks</span>
+          <span class="badge badge-warn">__N_RATED__ rated</span>
+        </div>
+        <div class="kpi-v">__N_HIDDEN__ sites</div>
+        <div class="kpi-sub">Intersections outside Top 25 by raw count that rank Top 25 by traffic-adjusted excess (up to __MAX_MULT__× expected).</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 1: Vision Zero Action Plan vs. 2025 Hypothesis Tests -->
+<section class="sec" id="findings">
+  <div class="container">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">01 · Who Is Killed or Seriously Injured?</div>
+        <h2>2025 vs. the Vision Zero Action Plan (2014–2023)</h2>
+        <p class="sec-desc">
+          We tested seven headline benchmarks from the <em>Safe Streets Lincoln Vision Zero Action Plan</em> against 2025 using
+          one-sided binomial tests (shares) and an exact Poisson test (annual count).
+          With 7 tests, the Bonferroni-corrected significance threshold is <strong>&alpha; = 0.05 / 7 &approx; 0.007</strong>.
+          Two shifts stand out: overall KSI crashes declined, while the <strong>pedestrian share nearly doubled</strong>.
+        </p>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="crash_map.html#severity=0&mode=1,3,4">Inspect Pedestrian &amp; VRU KSI on Map →</a>
+    </div>
+
+    <div class="stack">
+      <div class="panel">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Vision Zero Action Plan Measure</th>
+                <th class="num">2014–23 Action Plan</th>
+                <th class="num">2025</th>
+                <th class="num">p-value</th>
+                <th>Interpretation</th>
+              </tr>
+            </thead>
+            <tbody>
+              __TESTS_ROWS__
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <strong>Key takeaway:</strong> Every comparison uses the exact definition confirmed with City of Lincoln Vision Zero staff (for example, signalized intersections are measured as a share of the 63 intersection KSI crashes: 31/63 = 49.2%). Male road users also trended higher (72.3% vs. 60.4%, <em>p</em> = 0.011, borderline after Bonferroni correction).
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="fig-tabs" data-switcher="sec1">
+          <button class="fig-tab active" data-img="ksi_share_by_mode.png" data-cap="Share of 2025 KSI crashes by travel mode vs. the 2014–2023 Safe Streets Lincoln Vision Zero Action Plan baseline. Pedestrians rose from 11.0% to 20.6% (p = 0.003)." type="button">KSI Share by Mode</button>
+          <button class="fig-tab" data-img="ksi_by_gender_mode.png" data-cap="2025 KSI crashes broken down by travel mode and road-user gender (8 of 102 KSI crashes have unknown gender)." type="button">KSI by Gender &amp; Mode</button>
+          <button class="fig-tab" data-img="high_risk_network.png" data-cap="High Risk Network summary: the High tier holds 23.5% of crash locations yet accounts for 50.6% of all crashes and 52.0% of KSI crashes." type="button">High Risk Network Share</button>
+          <button class="fig-tab" data-img="signalized_ksi.png" data-cap="Signalized intersection share of 2025 KSI crashes under both reading definitions (all KSI vs. intersection KSI)." type="button">Signalized Intersections</button>
+          <button class="fig-tab" data-img="ksi_map.png" data-cap="Spatial map of all 6,611 mapped 2025 crashes (gray) and 101 mapped KSI crashes (84 serious injury, all 17 fatal; 1 serious-injury crash lacks valid coordinates)." type="button">KSI Crash Map</button>
+        </div>
+        <div class="fig-stage">
+          <img id="img-sec1" src="ksi_share_by_mode.png" alt="Share of 2025 KSI crashes by travel mode vs. the 2014–2023 Vision Zero Action Plan" class="zoomable" />
+        </div>
+        <div class="fig-cap">
+          <span id="cap-sec1">Share of 2025 KSI crashes by travel mode vs. the 2014–2023 Safe Streets Lincoln Vision Zero Action Plan baseline. Pedestrians rose from 11.0% to 20.6% (p = 0.003).</span>
+          <span class="zoom-hint">Click image to zoom ↗</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="method-card">
+          <h3>Vulnerable Road Users: All Crashes vs. KSI</h3>
+          <ul class="clean-list">
+            <li><strong>Motor vehicles:</strong> drop from 92.84% of all road-user observations to 62.6% of KSI.</li>
+            <li><strong>Pedestrians:</strong> jump from 0.74% of all observations to <strong>21.2% of KSI</strong> (20.6% on a crash-level basis).</li>
+            <li><strong>Bikes/scooters &amp; motorcycles:</strong> rise from 0.82% and 0.68% of all observations to <strong>8.1% of KSI each</strong>.</li>
+            <li><strong>Reporting completeness:</strong> unknown vehicle types appear in 4.93% of all crashes but 0% of KSI crashes.</li>
+          </ul>
+        </div>
+        <div class="method-card">
+          <h3>Pedestrian, Bike &amp; Scooter Clusters and Seasonality</h3>
+          <ul class="clean-list">
+            <li><strong>Primary cluster:</strong> Downtown Lincoln holds the densest concentration of vulnerable road-user crashes.</li>
+            <li><strong>Secondary corridors:</strong> University Place and O Street near North Manchester stand out on the interactive map.</li>
+            <li><strong>Seasonal peak:</strong> counts peak in <strong>September (37)</strong> and <strong>August (23)</strong> with warm weather and campus foot traffic, and bottom out in <strong>February (9)</strong> and <strong>March (6)</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 2: Traffic-Adjusted Intersections & Hidden Risks -->
+<section class="sec" id="hotspots">
+  <div class="container">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">02 · Where Do Crashes Concentrate?</div>
+        <h2>Raw Hotspots vs. Traffic-Adjusted Hidden Risks</h2>
+        <p class="sec-desc">
+          Ranking intersections by raw crash count favors the busiest arterials. Following the <em>Highway Safety Manual</em>,
+          we fit zero-truncated negative binomial safety performance functions (&mu; = e<sup>a</sup>&middot;ADT<sup>b</sup>) separately for
+          signals, roundabouts, and stop/yield intersections across <strong>__N_RATED__ rated intersections</strong> (ADT &gt; 2,500/day),
+          then applied <strong>Empirical Bayes</strong> shrinkage to rank intersections by excess crashes above expected.
+        </p>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="crash_map.html#tab=top25&rank=excess&layers=heat,ksi,top">View Top 25 Above Expected on Map →</a>
+    </div>
+
+    <div class="stack">
+      <div class="panel">
+        <div class="fig-tabs" data-switcher="sec2">
+          <button class="fig-tab active" data-img="adt_excess_top20.png" data-cap="Top 20 intersections by Empirical Bayes excess crashes: actual 2025 crashes compared against expected crashes for the same traffic and control type." type="button">Top 20 Excess Crashes</button>
+          <button class="fig-tab" data-img="adt_crashes_vs_traffic.png" data-cap="Zero-truncated negative binomial safety performance functions fit to 925 intersections by control type (signal, stop/yield/none, roundabout)." type="button">SPF Curves vs. Traffic</button>
+          <button class="fig-tab" data-img="crash_hotspots.png" data-cap="Spatial concentration of 2025 crashes per location (LOCKEY), highlighting the top 10 raw-count intersections and segments." type="button">Hotspot Bubble Map</button>
+          <button class="fig-tab" data-img="crashes_by_street.png" data-cap="Top 15 Lincoln streets by 2025 crash count (O St leads with 586 crashes and 7 KSI, followed by Cornhusker Hwy and Nebraska Pkwy)." type="button">Top 15 Streets</button>
+        </div>
+        <div class="fig-stage">
+          <img id="img-sec2" src="adt_excess_top20.png" alt="Top 20 Lincoln intersections by excess crashes above traffic expectation" class="zoomable" />
+        </div>
+        <div class="fig-cap">
+          <span id="cap-sec2">Top 20 intersections by Empirical Bayes excess crashes: actual 2025 crashes compared against expected crashes for the same traffic and control type.</span>
+          <span class="zoom-hint">Click image to zoom ↗</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3 class="panel-title">The __N_HIDDEN__ &ldquo;Hidden Risk&rdquo; Intersections</h3>
+            <p class="panel-sub">
+              None of these intersections make the Top 25 by raw crash count, yet all rank Top 25 once traffic volume and control type are accounted for.
+            </p>
+          </div>
+          <span class="badge badge-sig">17 consistent + __N_HIDDEN__ hidden = Top 25</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="num">Excess #</th>
+                <th>Intersection</th>
+                <th>Control</th>
+                <th class="num">Raw #</th>
+                <th class="num">Actual</th>
+                <th class="num">Expected</th>
+                <th class="num">EB Excess</th>
+                <th class="num">Ratio</th>
+                <th>Map</th>
+              </tr>
+            </thead>
+            <tbody>
+              __HIDDEN_ROWS__
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3 class="panel-title">Intersection Characteristics SVD (All Crashes vs. KSI)</h3>
+            <p class="panel-sub">
+              Decomposing crash-level intersection and roadway attributes (road contributing circumstances, road classification, Lockey traffic control, intersection approaches, geometry, and control type) alongside Lincoln's transition toward 33 proposed or under-construction roundabouts.
+            </p>
+          </div>
+          <span class="badge badge-muted">PC1 + PC2: 55.0% All · 58.9% KSI</span>
+        </div>
+        <div class="grid-2">
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Intersection SVD Component</th>
+                  <th class="num">All Crashes</th>
+                  <th class="num">KSI Crashes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Principal Component 1 (PC1)</b></td>
+                  <td class="num"><b>39.9%</b></td>
+                  <td class="num"><b>39.7%</b></td>
+                </tr>
+                <tr>
+                  <td><b>Principal Component 2 (PC2)</b></td>
+                  <td class="num"><b>15.1%</b></td>
+                  <td class="num"><b>19.2%</b></td>
+                </tr>
+                <tr>
+                  <td><b>PC1 + PC2 Combined</b></td>
+                  <td class="num"><b>55.0%</b></td>
+                  <td class="num"><b>58.9%</b></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="method-card" style="margin:0">
+            <h3>What Separates KSI from Routine Intersection Crashes</h3>
+            <ul class="clean-list">
+              <li><strong>PC1 (~40% variance):</strong> <em>Road Contributing Circumstances</em> (mostly NONE/UNKNOWN in all crashes, but specific roadway factors carry stronger weight in KSI) and <em>Lockey Traffic Control</em> (sharper split across signals, stop approaches, and multi-lane midblock segments) diverge most by severity.</li>
+              <li><strong>PC2 (15.1% All vs. 19.2% KSI):</strong> the <em>Number of Intersection Entries</em> carries a different impact depending on crash severity, capturing geometric complexity.</li>
+              <li><strong>Local context:</strong> these structural contrasts directly inform Lincoln's ongoing shift toward 33 proposed or under-construction roundabouts.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 3: External Conditions & Hotspot SVD -->
+<section class="sec" id="conditions">
+  <div class="container">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">03 · Under What External Conditions?</div>
+        <h2>Hotspot Profiles (SVD) &amp; Environmental Context</h2>
+        <p class="sec-desc">
+          An SVD of all <strong>47 locations with 15+ crashes</strong> (excluding <code>LOCKEY 2</code>) across 18 environmental and temporal shares
+          explains <strong>52% of hotspot differences</strong> in two orthogonal patterns: <strong>Pattern 1 (29%)</strong> separates weekend,
+          after-dark sites from weekday, daylight commuter sites, while <strong>Pattern 2 (23%)</strong> separates clear, dry evenings from
+          cloudy, wet, and snowy/icy daytime hotspots.
+        </p>
+      </div>
+      <div class="sec-actions">
+        <a class="btn btn-secondary btn-sm" href="crash_map.html#light=2,3">Night / Dark on Map →</a>
+        <a class="btn btn-secondary btn-sm" href="crash_map.html#weather=2,3">Rain / Snow on Map →</a>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="panel">
+        <div class="fig-tabs" data-switcher="sec3">
+          <button class="fig-tab active" data-img="conditions_svd.png" data-cap="SVD Pattern 1 (29% of variance): sorts the 47 highest-crash locations from weekend, dark/lit hotspots (top) to weekday, daylight hotspots (bottom)." type="button">SVD Pattern 1 (Day vs. Night)</button>
+          <button class="fig-tab" data-img="conditions_svd_pattern2.png" data-cap="SVD Pattern 2 (23% of variance): separates clear, dry evening hotspots (top) from cloudy, wet, and snowy/icy daytime hotspots (bottom). South St & S 27th St (35% snowy/icy), O St & 9th St (23%), and Adams St & N 14th St (18%) far exceed the 5% hotspot average, while Old Cheney Rd & S 14th St hits 33% wet roads (vs. 10% average)." type="button">SVD Pattern 2 (Weather · 23%)</button>
+          <button class="fig-tab" data-img="conditions_svd_explained.png" data-cap="Plain-language guide explaining how to read the two main SVD condition patterns across hotspots." type="button">How to Read the SVD</button>
+          <button class="fig-tab" data-img="KSI%20by%20Light.png" data-cap="2025 KSI crashes by light condition: 57.8% occurred in daylight, while 37.3% occurred in darkness (29.4% lighted, 5.9% unlighted, 2.0% unknown lighting) and 4.9% at dawn/dusk." type="button">KSI by Light</button>
+          <button class="fig-tab" data-img="KSI%20by%20Weather.png" data-cap="2025 KSI crashes by weather condition: 73.5% occurred in clear weather and 16.7% under cloudy skies; only 9.8% happened during rain, snow, or freezing drizzle." type="button">KSI by Weather</button>
+        </div>
+        <div class="fig-stage">
+          <img id="img-sec3" src="conditions_svd.png" alt="SVD heat map sorting Lincoln crash hotspots from weekend nights to weekday daytime" class="zoomable" />
+        </div>
+        <div class="fig-cap">
+          <span id="cap-sec3">SVD Pattern 1 (29% of variance): sorts the 47 highest-crash locations from weekend, dark/lit hotspots (top) to weekday, daylight hotspots (bottom).</span>
+          <span class="zoom-hint">Click image to zoom ↗</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="method-card">
+          <h3>Rain vs. Snow Hotspots &amp; Pattern 2 Standouts</h3>
+          <ul class="clean-list">
+            <li><strong>Rain leaders (map Top 10):</strong> I-180 (Cornhusker Hwy to R St) leads with 4 crashes; Old Cheney Rd &amp; S 14th St, S 48th St (Antelope Creek Rd to Van Dorn St), Vine St &amp; N 27th St, and O St &amp; 27th St follow with 3 each.</li>
+            <li><strong>Snow leaders (map Top 10):</strong> South St &amp; S 27th St and O St &amp; 9th St lead (4 each), followed by Nebraska Pkwy &amp; S 84th St (3).</li>
+            <li><strong>SVD Pattern 2 confirmation:</strong> South St &amp; S 27th St (<strong>35%</strong> snowy/icy roads), O St &amp; 9th St (<strong>23%</strong>), and Adams St &amp; N 14th St (<strong>18%</strong>) far exceed the 5% hotspot average, while Old Cheney Rd &amp; S 14th St hits <strong>33% wet roads</strong> (vs. 10% average).</li>
+          </ul>
+        </div>
+        <div class="method-card">
+          <h3>After-Dark Disparity &amp; Fair-Weather Dominance</h3>
+          <ul class="clean-list">
+            <li><strong>Nighttime severity gap:</strong> after-dark crashes represent only <strong>18.7% of all crashes</strong>, yet account for <strong>37.3% of KSI crashes</strong> (29.4% lighted, 5.9% unlighted, 2.0% unknown lighting), roughly 2× overrepresented.</li>
+            <li><strong>Clear weather dominates:</strong> <strong>73.5% of KSI crashes</strong> occur in clear weather (90.2% clear or cloudy), compared with 9.8% during rain, snow, or freezing drizzle.</li>
+            <li><strong>Engineering scope:</strong> because hourly and weather-specific traffic volumes are unavailable, these profiles show <em>when</em> crashes cluster rather than weather-adjusted rates, guiding lighting, drainage, and winter-maintenance priorities.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 4: Internal Driver Conditions & Driver-Characteristics SVD -->
+<section class="sec" id="drivers">
+  <div class="container">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">04 · Human Factors &amp; Driver Patterns</div>
+        <h2>Internal Driver Conditions &amp; Driver-Characteristics SVD</h2>
+        <p class="sec-desc">
+          Following written guidance from City staff, we assigned <strong>one representative driver condition per crash</strong> across
+          Drivers 1–3 and tested how internal conditions relate to severity. We also ran a second SVD on a
+          <strong>6,776 &times; 186 binary matrix</strong> of driver characteristics (alcohol/BAC, driver condition, contributing circumstances,
+          and distractions) to see whether broad behavioral clusters separate KSI from non-KSI crashes.
+        </p>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="crash_map.html#severity=0">View All KSI Crashes on Map →</a>
+    </div>
+
+    <div class="stack">
+      <div class="panel">
+        <div class="fig-tabs" data-switcher="sec4">
+          <button class="fig-tab active" data-img="city_aligned_conditions.png" data-cap="City-aligned internal driver conditions (one per crash): medication/drugs/alcohol accounts for 10.78% of KSI crashes vs. 3.63% of non-KSI crashes, while apparently normal drops from 69.85% (non-KSI) to 54.90% (KSI)." type="button">Driver Conditions (KSI vs. Non-KSI)</button>
+          <button class="fig-tab" data-img="ksi_rate_by_condition.png" data-cap="Observed KSI rate normalized by total crashes in each category: medication/drugs/alcohol reaches 4.35% (3.66× the 1.19% apparently normal rate); illness (4.76%) and emotional (4.55%) reflect only 2 KSI crashes each." type="button">KSI Rate by Condition</button>
+          <button class="fig-tab" data-img="svd_severity_comparison.png" data-cap="Driver-characteristics SVD scores (Components 1 & 2) by crash severity: each point is a 2025 crash positioned by its component scores. Diagonal bands reflect common binary attribute combinations, and KSI crashes (red) overlap heavily with non-KSI clusters (blue)." type="button">Driver SVD by Severity</button>
+          <button class="fig-tab" data-img="svd_explained_variance.png" data-cap="Variance explained by the first 10 components of the 6,776 × 186 driver-characteristics SVD: Components 1–2 explain 36.09% (21.96% + 14.13%), Components 1–5 explain 60.91%, and Components 1–10 explain 76.32%." type="button">SVD Explained Variance</button>
+          <button class="fig-tab" data-img="svd_component_1_loadings.png" data-cap="Top 10 driver-characteristic loadings for Component 1 (21.96% variance): contrasts careless vehicle operation and distraction (looking away) against failure to yield right of way." type="button">Component 1 Loadings</button>
+          <button class="fig-tab" data-img="svd_component_2_loadings.png" data-cap="Top 10 driver-characteristic loadings for Component 2 (14.13% variance): contrasts apparently normal condition and failure to yield against potential impairment (medication/drugs/alcohol, Alcohol/BAC) and reckless driving." type="button">Component 2 Loadings</button>
+        </div>
+        <div class="fig-stage">
+          <img id="img-sec4" src="city_aligned_conditions.png" alt="Distribution of representative internal driver conditions between KSI and non-KSI crashes in 2025" class="zoomable" />
+        </div>
+        <div class="fig-cap">
+          <span id="cap-sec4">City-aligned internal driver conditions (one per crash): medication/drugs/alcohol accounts for 10.78% of KSI crashes vs. 3.63% of non-KSI crashes, while apparently normal drops from 69.85% (non-KSI) to 54.90% (KSI).</span>
+          <span class="zoom-hint">Click image to zoom ↗</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3 class="panel-title">Observed KSI Rates by Internal Driver Condition (2025)</h3>
+            <p class="panel-sub">
+              One representative condition per crash using the City's rule across Drivers 1–3 (total = 6,776 crashes, 102 KSI).
+            </p>
+          </div>
+          <span class="badge badge-sig">Potentially impaired: 3.66× normal KSI rate</span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Representative Driver Condition</th>
+                <th class="num">Total Crashes</th>
+                <th class="num">KSI</th>
+                <th class="num">Share of KSI</th>
+                <th class="num">KSI Rate</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Apparently normal</b></td>
+                <td class="num">4,718</td>
+                <td class="num">56</td>
+                <td class="num">54.90%</td>
+                <td class="num"><b>1.19%</b></td>
+                <td><span class="badge badge-muted">Baseline · 69.85% of non-KSI</span></td>
+              </tr>
+              <tr>
+                <td><b>Medication / drugs / alcohol</b></td>
+                <td class="num">253</td>
+                <td class="num">11</td>
+                <td class="num"><b>10.78%</b></td>
+                <td class="num"><b>4.35%</b></td>
+                <td><span class="badge badge-sig">3.66× normal · 7.7% in Action Plan</span></td>
+              </tr>
+              <tr>
+                <td>Emotional</td>
+                <td class="num">44</td>
+                <td class="num">2</td>
+                <td class="num">1.96%</td>
+                <td class="num">4.55%</td>
+                <td><span class="badge badge-warn">Small sample (n = 2 KSI)</span></td>
+              </tr>
+              <tr>
+                <td>Illness</td>
+                <td class="num">42</td>
+                <td class="num">2</td>
+                <td class="num">1.96%</td>
+                <td class="num">4.76%</td>
+                <td><span class="badge badge-warn">Small sample (n = 2 KSI)</span></td>
+              </tr>
+              <tr>
+                <td>Asleep / fatigued</td>
+                <td class="num">35</td>
+                <td class="num">0</td>
+                <td class="num">0.00%</td>
+                <td class="num">0.00%</td>
+                <td><span class="badge badge-muted">No 2025 KSI crashes</span></td>
+              </tr>
+              <tr>
+                <td>Physical impairment</td>
+                <td class="num">15</td>
+                <td class="num">0</td>
+                <td class="num">0.00%</td>
+                <td class="num">0.00%</td>
+                <td><span class="badge badge-muted">No 2025 KSI crashes</span></td>
+              </tr>
+              <tr>
+                <td>Other</td>
+                <td class="num">22</td>
+                <td class="num">0</td>
+                <td class="num">0.00%</td>
+                <td class="num">0.00%</td>
+                <td><span class="badge badge-muted">No 2025 KSI crashes</span></td>
+              </tr>
+              <tr>
+                <td>Unknown</td>
+                <td class="num">1,647</td>
+                <td class="num">31</td>
+                <td class="num">30.39%</td>
+                <td class="num">1.88%</td>
+                <td><span class="badge badge-muted">24.31% of all crashes</span></td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>All 2025 Crashes</td>
+                <td class="num">6,776</td>
+                <td class="num">102</td>
+                <td class="num">100.00%</td>
+                <td class="num">1.51%</td>
+                <td><span class="badge badge-muted">Citywide 2025 KSI rate</span></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="callout">
+          <strong>Sensitivity check &amp; Action Plan context:</strong> Excluding the 1,647 unknown records (leaving 71 KSI and 5,058 non-KSI crashes), potentially impaired crashes rise to <strong>15.49% of KSI vs. 4.78% of non-KSI</strong> (apparently normal: 78.87% vs. 92.17%), confirming the ~3× disparity. Relative to the 2014–2023 Action Plan, impaired driving rose from 7.7% to 10.78% of KSI crashes (emotional: 1.3% &rarr; 1.96%; illness: 0.7% &rarr; 1.96%).
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="method-card">
+          <h3>Driver-Characteristics SVD (6,776 &times; 186)</h3>
+          <ul class="clean-list">
+            <li><strong>Variance captured:</strong> Components 1 and 2 explain <strong>36.09%</strong> combined (21.96% + 14.13%), reaching 60.91% at 5 components and 76.32% at 10.</li>
+            <li><strong>Primary axes:</strong> Component 1 contrasts careless operation &amp; distraction against failure to yield; Component 2 contrasts normal condition &amp; failure to yield against potential impairment &amp; reckless driving.</li>
+            <li><strong>Severity overlap:</strong> mean 2D scores shift slightly for KSI (Comp 1: &minus;0.1169 vs. 0.0018; Comp 2: 0.1120 vs. &minus;0.0017), but heavy overlap shows severity cannot be predicted from the first two components alone.</li>
+          </ul>
+        </div>
+        <div class="method-card">
+          <h3>Interpretation Limits &amp; Caveats</h3>
+          <ul class="clean-list">
+            <li><strong>Officer-observed coding:</strong> &ldquo;medication/drugs/alcohol&rdquo; reflects suspected or confirmed impairment at the scene, so we label it <em>potentially impaired</em>.</li>
+            <li><strong>Missingness &amp; small counts:</strong> 24.31% of crashes lack a recorded driver condition, and emotional/illness rates rely on only 2 KSI crashes each.</li>
+            <li><strong>Observational scope:</strong> all comparisons reflect associations in police-reported crash data rather than causal effects.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 5: Interactive Crash Map Explorer & Layers -->
+<section class="sec" id="map-layers">
+  <div class="container">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">05 · Interactive Spatial Explorer</div>
+        <h2>Inside the 2025 Lincoln Crash Map</h2>
+        <p class="sec-desc">
+          Built as static client-side HTML and JavaScript directly from the cleaned 2025 crash records, the interactive map lets
+          City staff, council members, and residents combine <strong>five toggleable layers</strong>, seven filter categories,
+          one-click presets, fuzzy street search, live charts, Google Street View popups, filtered CSV export, and shareable URLs.
+        </p>
+      </div>
+      <a class="btn btn-primary btn-sm" href="crash_map.html">Launch Full Interactive Map →</a>
+    </div>
+
+    <div class="panel">
+      <div class="fig-tabs" data-switcher="sec5">
+        <button class="fig-tab active" data-img="map_interface.png" data-cap="Full Explorer workspace showing live mapped crash (6,611) and KSI (101) counters, quick presets, seven filter accordions, street search bar, and CSV/Share toolbar." type="button">Full Interface</button>
+        <button class="fig-tab" data-img="map_heatmap.png" data-cap="All Crashes (Heat Map) layer highlighting spatial density cores in Downtown Lincoln and along O Street, 27th Street, Cornhusker Highway, Superior Street, and Nebraska Parkway." type="button">1. Heat Map</button>
+        <button class="fig-tab" data-img="map_ksi.png" data-cap="KSI Crashes layer plotting all 101 mappable severe crashes (all 17 fatal crashes in dark red and 84 serious-injury crashes in orange; 1 serious-injury crash lacks coordinates)." type="button">2. KSI Crashes</button>
+        <button class="fig-tab" data-img="map_top25.png" data-cap="Top 25 Locations layer showing ranked proportional bubbles (#1–#10 labeled directly on map; switchable between Top 10/25/50 and raw count vs. traffic-adjusted Above Expected rankings)." type="button">3. Top 25 Locations</button>
+        <button class="fig-tab" data-img="map_hrn.png" data-cap="High Risk Network layer coloring all 2,992 distinct crash locations by systemic risk tier: High (6–8 pts, 23.5% of sites / 52.0% of KSI), Moderate (3–5), and Low (0–2)." type="button">4. High Risk Network</button>
+        <button class="fig-tab" data-img="map_dots.png" data-cap="All Crashes (Dots) layer rendering all 6,611 individual mapped crashes via hardware-accelerated Canvas markers for block-level and driveway inspection." type="button">5. All Crashes (Dots)</button>
+      </div>
+      <div class="fig-stage">
+        <img id="img-sec5" src="map_interface.png" alt="Interactive 2025 Lincoln Crash Map full Explorer workspace" class="zoomable" />
+      </div>
+      <div class="fig-cap">
+        <span id="cap-sec5">Full Explorer workspace showing live mapped crash (6,611) and KSI (101) counters, quick presets, seven filter accordions, street search bar, and CSV/Share toolbar.</span>
+        <span class="zoom-hint">Click image to zoom ↗</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 6: Implications for Lincoln's Vision Zero Goals -->
+<section class="sec" id="implications">
+  <div class="container">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">06 · Implications for Lincoln's Vision Zero Goals</div>
+        <h2>Four Priorities Highlighted by the 2025 Data</h2>
+        <p class="sec-desc">
+          Synthesizing the hypothesis tests, Empirical Bayes screening, multi-view SVDs, and interactive mapping into concrete
+          priorities for ongoing safety engineering and annual Vision Zero monitoring.
+        </p>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="crash_map.html#severity=0&mode=1">Inspect Pedestrian KSI on Map →</a>
+    </div>
+
+    <div class="method-grid">
+      <div class="impact-card is-ped">
+        <span class="impact-tag">01 · Vulnerable Road Users</span>
+        <h3>Prioritize Pedestrian &amp; Corridor Crossings</h3>
+        <p>
+          Pedestrians nearly doubled as a share of KSI crashes (11.0% &rarr; __PED_PCT__%, <em>p</em> = __PED_P__), even as total KSI
+          declined 22%. Targeted crossing upgrades in Downtown Lincoln, University Place, and along O Street address the densest
+          Aug–Sept pedestrian, bike, and scooter clusters.
+        </p>
+      </div>
+      <div class="impact-card is-impair">
+        <span class="impact-tag">02 · Nighttime &amp; Impairment</span>
+        <h3>Target After-Dark &amp; Impaired-Driving Risk</h3>
+        <p>
+          After-dark crashes make up 18.7% of all crashes but <strong>37.3% of KSI</strong>, and potentially impaired crashes carry
+          a <strong>4.35% KSI rate</strong> (3.66× the normal baseline). Combining corridor lighting upgrades with impaired-driving
+          prevention directly targets two of the strongest severity multipliers.
+        </p>
+      </div>
+      <div class="impact-card is-screen">
+        <span class="impact-tag">03 · Proactive Screening</span>
+        <h3>Screen Beyond Raw Crash Counts</h3>
+        <p>
+          Traffic-adjusted Empirical Bayes ranking flags <strong>__N_HIDDEN__ Hidden Risk intersections</strong> (up to __MAX_MULT__×
+          expected crashes) missed by raw-count lists, while condition SVDs separate snow/wet corridors (South &amp; 27th, O &amp; 9th,
+          Old Cheney &amp; 14th) from weekend-night and weekday-commuter sites.
+        </p>
+      </div>
+      <div class="impact-card is-data">
+        <span class="impact-tag">04 · Data &amp; Monitoring</span>
+        <h3>Close Key Reporting &amp; Exposure Gaps</h3>
+        <p>
+          With <strong>24.31%</strong> of crashes missing driver condition, <strong>406 intersections</strong> carrying placeholder ADT
+          (&le;2,500), and <strong>165 rows</strong> lacking valid coordinates, tightening field coding and expanding traffic counts will
+          sharpen future annual Vision Zero evaluations.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 7: Data, Methodology & Broader Impacts -->
+<section class="sec" id="methods">
+  <div class="container">
+    <div class="sec-head">
+      <div>
+        <div class="sec-num">07 · Data &amp; Methodology</div>
+        <h2>Reproducible Pipeline &amp; Cleaning Decisions</h2>
+        <p class="sec-desc">
+          Every table, chart, and interactive map on this site is built directly from Lincoln Transportation and Utilities' (LTU)
+          2025 crash spreadsheet (__N_TOTAL__ rows &times; 137 fields; 18 people killed, 93 suspected serious injuries, 1,301 minor,
+          and 913 possible injuries) via reproducible Python and R scripts so future annual updates (2026+) can be regenerated in minutes.
+        </p>
+      </div>
+      <a class="btn btn-secondary btn-sm" href="crash_map.html">Explore Full Interactive Map →</a>
+    </div>
+
+    <div class="method-grid">
+      <div class="method-card">
+        <h3>1. Vision Zero Action Plan Comparisons</h3>
+        <p>
+          One-sided binomial tests for KSI shares (pedestrians, motorcyclists, bicyclists, male road users, HRN, signalized intersections)
+          and an exact Poisson test for annual KSI frequency, with Bonferroni correction across 7 tests (&alpha; &approx; 0.007). Because a
+          single year has <em>n</em> = 102 KSI crashes (roughly &plusmn;10 percentage points 95% CI near 50%), formal tests guard against
+          over-interpreting random noise; 2025 injury counts are also treated as near-final.
+        </p>
+      </div>
+      <div class="method-card">
+        <h3>2. High Risk Network Rebuild (0–8 Score)</h3>
+        <p>
+          Adapted the <em>Safe Streets Lincoln Vision Zero Action Plan</em>'s systemic risk tiers using three applicable location-level factors:
+          road classification (0–3), ADT (0–3), and either intersection control (0–2) or segment lane geometry (0–2). Locations scoring 6–8
+          (High) make up 23.5% of crash locations (702 of 2,992) but account for 50.6% of all crashes and 52.0% of KSI crashes.
+        </p>
+      </div>
+      <div class="method-card">
+        <h3>3. Safety Performance Functions &amp; Multi-View SVD</h3>
+        <p>
+          Because zero-crash intersections are absent from the crash file, each control-type SPF is fit by maximum likelihood on a
+          <strong>zero-truncated negative binomial</strong> model with Empirical Bayes shrinkage. Three parallel SVDs examine
+          driver characteristics (6,776 &times; 186), intersection geometry (all crashes vs. KSI), and external conditions across 47 hotspots.
+        </p>
+      </div>
+      <div class="method-card">
+        <h3>4. Data Cleaning (Guided by City Staff)</h3>
+        <ul class="clean-list">
+          <li>Assigned row IDs 1–6,776 for confidentiality; fixed 4 swapped lat/lon pairs and excluded 165 unmappable rows (147 both blank, 4 one blank, 2 case-number strings, 12 corrupted/out-of-bounds) from maps only (all 165 remain in citywide totals).</li>
+          <li>Excluded <code>LOCKEY 2</code> (30 pooled alley crashes) from location rankings; excluded 552 <code>9999</code> times and 406 default-ADT (&le;2,500) intersections where applicable.</li>
+          <li>Read severity from injury-count columns for 19 rows with total injuries = <code>99</code>; mapped 489 blank road-class labels from numeric codes; used <code>LPD Date</code> on 5 date mismatches.</li>
+          <li>Treated 1,005 age-<code>0</code> records and codes <code>97/98/99</code> as unknown; assigned one representative driver condition per crash per City guidance.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:18px">
+      <strong>Broader impacts:</strong> Behind the 2025 records are 102 KSI crashes resulting in 18 fatalities and 93 serious injuries. Publishing these analyses and the interactive crash map openly supports Lincoln's Vision Zero mission while giving LTU a reusable annual monitoring workflow.
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container foot-inner">
+    <div>
+      <strong style="color:var(--text)">Connecting the Dots · Lincoln Vision Zero 2025 Update</strong><br />
+      Updating the <em>Safe Streets Lincoln Vision Zero Action Plan</em> (2014–2023) · Cooper Malone, Linda Ngo, and Sophia Thompson · MATH 435, University of Nebraska–Lincoln.<br />
+      Crash records provided by the City of Lincoln (Jan 1 – Dec 31, __YEAR__). Page generated __GENERATED__.
+    </div>
+    <div class="foot-links">
+      <a href="crash_map.html">Interactive Map</a>
+      <a href="#findings">Action Plan vs. 2025</a>
+      <a href="#hotspots">Hotspots</a>
+      <a href="#conditions">Conditions</a>
+      <a href="#drivers">Drivers</a>
+      <a href="#implications">Implications</a>
+      <a href="#methods">Data &amp; Methods</a>
+      <a href="https://github.com/CooperMalone/project_portfolio/tree/main/vision-zero-crash-analysis" target="_blank" rel="noopener">GitHub Portfolio ↗</a>
+      <a href="Connecting_the_Dots_Presentation.pdf" target="_blank" rel="noopener">Presentation (PDF) ↗</a>
+      <span style="color:var(--text-3);font-weight:500">Full Report (PDF) · Coming Soon</span>
+    </div>
+  </div>
+</footer>
+
+<!-- Back to Top Button -->
+<button id="back-top" type="button" title="Back to top" aria-label="Back to top">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+</button>
+
+<!-- Click-to-zoom Image Lightbox -->
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged figure">
+  <button id="lb-close" type="button" aria-label="Close">&times;</button>
+  <figure id="lb-figure">
+    <img id="lb-img" src="" alt="" />
+    <figcaption id="lb-cap"></figcaption>
+  </figure>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Theme sync with interactive map via shared localStorage key
+  const $ = id => document.getElementById(id);
+  function setTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    const isDark = theme === 'dark';
+    $('ico-moon').style.display = isDark ? 'none' : 'block';
+    $('ico-sun').style.display = isDark ? 'block' : 'none';
+    try { localStorage.setItem('lincoln_crash_theme', theme); } catch (_) {}
+  }
+  const saved = (() => { try { return localStorage.getItem('lincoln_crash_theme'); } catch (_) { return null; } })();
+  setTheme(saved === 'dark' ? 'dark' : 'light');
+  $('btn-theme').addEventListener('click', () => {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  // Tabbed Figure Switchers (with smooth crossfade)
+  document.querySelectorAll('.fig-tabs').forEach(bar => {
+    const key = bar.dataset.switcher;
+    bar.addEventListener('click', e => {
+      const btn = e.target.closest('.fig-tab');
+      if (!btn || btn.classList.contains('active')) return;
+      bar.querySelectorAll('.fig-tab').forEach(b => b.classList.toggle('active', b === btn));
+      const img = $('img-' + key);
+      $('cap-' + key).textContent = btn.dataset.cap;
+      img.classList.add('switching');
+      setTimeout(() => {
+        img.src = btn.dataset.img;
+        img.alt = btn.textContent.trim();
+        const show = () => img.classList.remove('switching');
+        if (img.complete) show();
+        else img.addEventListener('load', show, { once: true });
+      }, 130);
+    });
+  });
+
+  // Lightbox Zoom (shows figure caption underneath)
+  const lb = $('lightbox'), lbImg = $('lb-img'), lbCap = $('lb-cap');
+  document.querySelectorAll('.zoomable').forEach(img => {
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      lbImg.alt = img.alt;
+      const capEl = img.closest('.panel')?.querySelector('.fig-cap span:first-child');
+      lbCap.textContent = capEl ? capEl.textContent.trim() : '';
+      lb.classList.add('open');
+    });
+  });
+  const closeLb = () => lb.classList.remove('open');
+  lb.addEventListener('click', closeLb);
+  $('lb-figure').addEventListener('click', e => e.stopPropagation());
+  $('lb-close').addEventListener('click', e => { e.stopPropagation(); closeLb(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLb(); });
+
+  // Subtle entrance, KPI count-up, scroll-reveal & scroll progress bar
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceMotion) {
+    document.documentElement.classList.add('js-anim');
+
+    // Ease-out count-up for KPI values (preserves commas, decimals & suffixes)
+    document.querySelectorAll('.kpi-v').forEach((el, idx) => {
+      const raw = el.textContent.trim();
+      const match = raw.match(/^([\d,]+(?:\.\d+)?)(.*)$/);
+      if (!match) return;
+      const numStr = match[1], suffix = match[2];
+      const target = parseFloat(numStr.replace(/,/g, ''));
+      const decimals = (numStr.split('.')[1] || '').length;
+      const useComma = numStr.includes(',');
+      const duration = 720;
+      const delay = 220 + idx * 75;
+      const formatVal = v => {
+        const fixed = decimals ? v.toFixed(decimals) : String(Math.round(v));
+        if (!useComma) return fixed + suffix;
+        const [intPart, decPart] = fixed.split('.');
+        return Number(intPart).toLocaleString() + (decPart ? '.' + decPart : '') + suffix;
+      };
+      el.textContent = formatVal(0);
+      setTimeout(() => {
+        const start = performance.now();
+        const step = now => {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = t < 1 ? formatVal(target * eased) : raw;
+          if (t < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }, delay);
+    });
+
+    // Scroll-reveal sections & cards once as they enter viewport
+    const targets = document.querySelectorAll('section.sec .sec-head, section.sec .panel, section.sec .method-card, section.sec .impact-card');
+    targets.forEach(el => el.classList.add('reveal'));
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
+      targets.forEach(el => io.observe(el));
+    } else {
+      targets.forEach(el => el.classList.add('in'));
+    }
+  }
+
+  // Scroll progress bar, active navbar section highlighting & back-to-top button
+  const barEl = $('scroll-bar');
+  const backTop = $('back-top');
+  const navLinks = [...document.querySelectorAll('.nav-link')];
+  const sectionIds = [...new Set(navLinks.map(a => a.getAttribute('href')))];
+  const sections = sectionIds.map(href => document.querySelector(href)).filter(Boolean);
+  function onScroll() {
+    const doc = document.documentElement;
+    const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+    barEl.style.width = `${Math.min(100, (window.scrollY / maxScroll) * 100).toFixed(2)}%`;
+    backTop.classList.toggle('show', window.scrollY > 520);
+    let current = '';
+    const offset = window.scrollY + 130;
+    for (const sec of sections) {
+      if (sec.offsetTop <= offset) current = '#' + sec.id;
+    }
+    navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === current));
+  }
+  backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }));
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+})();
+</script>
+</body>
+</html>

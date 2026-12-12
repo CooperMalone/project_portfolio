@@ -42,6 +42,8 @@ def main():
     known = pairs["gender"].isin(["M", "F"])
     male = (pairs["gender"] == "M").sum()
     signal = (ksi["Intersection Control Code"] == 2).sum()
+    # City staff: the plan's 55.5% is a share of KSI crashes at intersections
+    n_intersection = ksi["Between Street \n(if midblock)"].isna().sum()
     hrn_high = int(pd.read_csv(HRN_TABLE, index_col="risk_tier").loc["High", "ksi"])
 
     rows = [
@@ -51,7 +53,7 @@ def main():
         ("KSI involving a motorcyclist", 0.19, (pairs["mode"] == "Motorcycle").sum(), n, "p. 12"),
         ("KSI involving a bicyclist", 0.06, (pairs["mode"] == "Bicycle").sum(), n, "p. 12"),
         ("KSI with a male road user (known gender)", 0.604, male, known.sum(), "p. 13"),
-        ("KSI at a signalized intersection", 0.555, signal, n, "p. 15"),
+        ("Intersection KSI at a signalized intersection", 0.555, signal, n_intersection, "p. 15"),
     ]
     out = pd.DataFrame(
         [(m, 100 * c, k, d, 100 * k / d, binom_p(int(k), int(d), c), "binomial", src)

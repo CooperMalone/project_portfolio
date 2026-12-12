@@ -1,50 +1,55 @@
-# Do the Patterns Behind Lincoln's Vision Zero Plan Hold in 2025?
+# Connecting the Dots: Updating Lincoln's Vision Zero Crash Analysis with 2025 Data
 
-**University of Nebraska–Lincoln**
-Team: Cooper Malone, Linda Ngo, Sophia Thompson · Client: City of Lincoln, NE
-Status: analysis complete; final report in progress
+**University of Nebraska–Lincoln · MATH 435**
+Team: Cooper Malone, Linda Ngo, Sophia Thompson · Client: City of Lincoln, NE (LTU)
+Status: analysis & presentation complete; final report being finalized
 
-In March 2026 the City of Lincoln adopted the *Safe Streets Lincoln Vision Zero Action Plan*. Its goal is zero traffic deaths and serious injuries, and its priorities rest on crashes from 2014–2023. The City gave our team the complete record of the **6,776 crashes reported in Lincoln in 2025** (137 fields per crash) and asked one question: **if the analysis is redone with 2025 data, do the patterns, rankings or recommendations change in a meaningful way?**
+In March 2026 the City of Lincoln adopted the *Safe Streets Lincoln Vision Zero Action Plan*. Its goal is zero traffic deaths and serious injuries, and its priorities rest on crashes from 2014–2023. Lincoln Transportation and Utilities (LTU) gave our team the complete record of the **6,776 crashes reported in Lincoln in 2025** (137 fields per crash) to test whether the Action Plan's headline statistics, high-risk corridors, and intersection priorities still hold.
 
-The analysis centers on **KSI crashes**, those in which someone was **k**illed or **s**eriously **i**njured. There were 102 in 2025.
+The analysis centers on **KSI crashes**, those in which someone was **k**illed or **s**eriously **i**njured. In 2025 there were **102 KSI crashes**: 17 fatal crashes (18 people killed) and 85 serious-injury-only crashes (93 people seriously injured).
 
-**▶ [Open the interactive crash map](https://lincoln-crash-map-2025.pages.dev/)**. You can also download [`figures/crash_map.html`](./figures/crash_map.html) and open it in any browser.
+- **▶ [Open the live project site](https://lincoln-crash-map-2025.pages.dev/)**
+- **▶ [Launch the full-screen interactive crash map](https://lincoln-crash-map-2025.pages.dev/crash_map.html)** *(or download [`figures/crash_map.html`](./figures/crash_map.html))*
+- **▶ [View the final presentation slides (PDF)](https://lincoln-crash-map-2025.pages.dev/Connecting_the_Dots_Presentation.pdf)** *(also included at [`figures/Connecting_the_Dots_Presentation.pdf`](./figures/Connecting_the_Dots_Presentation.pdf))*
 
 ---
 
 ## Key findings
 
-### 1. Pedestrians make up a much larger share of serious crashes than the plan assumes
+### 1. Overall KSI crashes dropped, while pedestrian KSI share nearly doubled
 
-Each 2025 statistic was tested against the plan's 10-year value. The test asks how likely a 2025 result this far from the plan's value would be if nothing had changed.
+Each 2025 benchmark was tested against the Action Plan's 10-year value (2014–2023). Seven tests were run, giving a Bonferroni-corrected significance threshold of α = 0.05 / 7 ≈ 0.007.
 
-| Plan statistic (2014–2023) | Plan | 2025 | p-value | |
+| Action Plan statistic (2014–2023) | Action Plan | 2025 | p-value | Interpretation |
 |---|---:|---:|---:|---|
-| KSI crashes per year | 130.5 | 102 | 0.006 | **fewer** (Poisson test) |
-| KSI crashes involving a pedestrian | 11.0% | 20.6% | 0.003 | **nearly double** |
-| KSI crashes with a male road user | 60.4% | 72.3% | 0.011 | higher, borderline |
-| KSI crashes involving a motorcyclist | 19.0% | 13.7% | 0.11 | within normal variation |
-| KSI crashes involving a bicyclist | 6.0% | 4.9% | 0.42 | within normal variation |
-| KSI crashes on the High Risk Network | 58.1% | 52.0% | 0.12 | within normal variation |
-| KSI crashes at signalized intersections | 55.5% | 30.4%* | <0.001 | depends on definition* |
+| KSI crashes per year | 130.5 | 102 | 0.006 | **Significant drop** (−22%, Poisson test) |
+| KSI crashes involving a pedestrian | 11.0% | 20.6% (21/102) | 0.003 | **Significant · nearly double** |
+| KSI crashes with a male road user (known gender) | 60.4% | 72.3% (68/94) | 0.011 | Higher, borderline after Bonferroni |
+| KSI crashes involving a motorcyclist | 19.0% | 13.7% (14/102) | 0.11 | Consistent with Action Plan |
+| KSI crashes involving a bicyclist | 6.0% | 4.9% (5/102) | 0.42 | Consistent with Action Plan |
+| KSI crashes on the High Risk Network | 58.1% | 52.0% (53/102) | 0.12 | Consistent with Action Plan |
+| Intersection KSI at a signalized intersection* | 55.5% | 49.2% (31/63) | 0.19 | Consistent with Action Plan |
 
-Seven tests are run, so the strict threshold is a Bonferroni-corrected 0.05 / 7 ≈ 0.007. The pedestrian share and the drop in the annual KSI count pass it. \*The plan doesn't say whether 55.5% is a share of *all* KSI crashes or of KSI crashes *at intersections*. The 2025 figure is 30.4% under the first reading and 49.2% under the second, and we have asked the City which one the plan uses.
+\*Per written confirmation from City staff, the Action Plan's 55.5% signalized figure is compared on an intersection-KSI basis (31 of 63 intersection KSI crashes in 2025).
 
-<img src="./figures/ksi_share_by_mode.png" alt="Share of KSI crashes by mode, plan vs 2025" width="720">
+<img src="./figures/ksi_share_by_mode.png" alt="Share of KSI crashes by mode, Action Plan vs 2025" width="720">
 
-### 2. A crash-count ranking misses some dangerous intersections
+### 2. A raw crash-count ranking misses 8 "hidden risk" intersections
 
-A busy intersection has more crashes simply because more cars go through it. To correct for this, I fit a **safety performance function** for each control type (signal, roundabout, stop/yield) to 925 intersections. Each function gives the crashes expected for a typical intersection with the same traffic. I then ranked intersections by **excess crashes**, an empirical Bayes estimate minus that expectation.
+Busy intersections have more crashes simply because more vehicles pass through them. Following the *Highway Safety Manual*, I fit a **zero-truncated negative binomial safety performance function** for each control type (signal, roundabout, stop/yield) across **925 intersections** with measured traffic volume (ADT > 2,500), then ranked intersections by **Empirical Bayes excess crashes** above expectation.
 
-Of the top 25 intersections by excess, **17 also rank in the top 25 by crash count**; these are consistent hotspots. The other **8 are "hidden risks"**: intersections ranked as low as #91 by crash count whose estimated crash frequency is 1.6 to 5 times what their traffic predicts.
+Of the top 25 intersections by excess crashes, **17 also rank in the top 25 by raw crash count** (consistent hotspots). The other **8 are "hidden risks"**: intersections ranked as low as #91 by raw count whose crash frequencies are **1.6× to 5.1×** what their traffic volume predicts.
 
-<img src="./figures/adt_excess_top20.png" alt="Top 20 intersections by excess crashes" width="760">
+<img src="./figures/adt_excess_top20.png" alt="Top 20 intersections by Empirical Bayes excess crashes" width="760">
 
-### 3. Hotspots split into "weekend nights" and "weekday daytime" locations
+### 3. Hotspot SVD splits Lincoln's 47 busiest locations by time of day and weather
 
-An SVD of the 47 locations with 15 or more crashes describes each by when its crashes happen (weather, road surface, light, time of day, day of week). The largest pattern explains 29% of the variation between hotspots. It sorts them from weekend, after-dark crash locations (W A St & S Folsom St, O St & 9th St) to weekday, daylight ones (L St & S 70th St).
+An SVD of all **47 locations with 15 or more crashes** (excluding citywide alley code `LOCKEY 2`) across 18 external-condition shares (five equally weighted blocks: weather, road surface, lighting, time of day, and day of week) explains **52% of variation** in its first two orthogonal patterns:
 
-<img src="./figures/conditions_svd.png" alt="SVD heat map of crash conditions at hotspots" width="900">
+- **Pattern 1 (29% of variance):** separates weekend, after-dark hotspots (W A St & S Folsom St, O St & 9th St, Cornhusker Hwy & N 27th St) from weekday, daylight commuter intersections (L St & S 70th St, Old Cheney Rd & S 84th St).
+- **Pattern 2 (23% of variance):** separates clear, dry evening hotspots from cloudy, wet, and snowy/icy daytime hotspots, flagging South St & S 27th St (**35%** snowy/icy roads), O St & 9th St (**23%**), and Adams St & N 14th St (**18%**) vs. a 5% average, plus Old Cheney Rd & S 14th St at **33% wet roads** (vs. 10% average).
+
+<img src="./figures/conditions_svd.png" alt="SVD Pattern 1 heat map of crash conditions at hotspots" width="900">
 
 ### 4. Where KSI crashes happened
 
@@ -56,31 +61,33 @@ An SVD of the 47 locations with 15 or more crashes describes each by when its cr
 
 | Question | Method | Script |
 |---|---|---|
-| Do the plan's statistics still hold? | One-sided **binomial** tests for shares, a **Poisson** test for the annual count, and Bonferroni correction across 7 tests | [`city_comparison_tests.py`](./analysis/city_comparison_tests.py), [`ksi_share_by_mode.py`](./analysis/ksi_share_by_mode.py), [`ksi_by_gender_mode.py`](./analysis/ksi_by_gender_mode.py), [`signalized_ksi.py`](./analysis/signalized_ksi.py) |
-| Does the plan's High Risk Network still capture KSI crashes? | Rebuilt the plan's risk scoring from the fields in the data: road class, ADT, and control or lanes, scored 0–8 and split into High, Moderate and Low tiers | [`high_risk_network.py`](./analysis/high_risk_network.py), [`high_risk_network_scoring.py`](./analysis/high_risk_network_scoring.py) |
-| Which intersections are riskier than their traffic explains? | Safety performance functions μ = e<sup>a</sup>·ADT<sup>b</sup>, fit by **maximum likelihood** to a **zero-truncated negative binomial**, since intersections with no crashes are missing from the data. **Empirical Bayes** shrinkage (Highway Safety Manual) guards against regression to the mean | [`adt_rates.py`](./analysis/adt_rates.py) |
-| Do hotspots differ in *when* crashes happen? | Matrix of 47 locations × 18 condition shares, centered and with each group rescaled to equal weight, then a **singular value decomposition**. Scores are checked against KSI share with Spearman correlation | [`conditions_svd.py`](./analysis/conditions_svd.py) |
-| Where are crashes concentrated? | Static maps and rankings, plus an interactive **Leaflet** map with calibrated heat map, KSI markers, a Top 10/25/50 list (raw count & Empirical Bayes excess), High Risk Network tiers, live charts and shareable URLs. Filters by severity, mode, street corridor, date, light, time of day and weather, and links to Street View | [`crash_map.py`](./analysis/crash_map.py) |
+| Do the Action Plan's statistics still hold? | One-sided **binomial** tests for shares, an exact **Poisson** test for annual KSI count, and Bonferroni correction across 7 tests | [`city_comparison_tests.py`](./analysis/city_comparison_tests.py), [`ksi_share_by_mode.py`](./analysis/ksi_share_by_mode.py), [`ksi_by_gender_mode.py`](./analysis/ksi_by_gender_mode.py), [`signalized_ksi.py`](./analysis/signalized_ksi.py) |
+| Does the High Risk Network still capture KSI crashes? | Rebuilt systemic risk scoring from road class (0–3), ADT (0–3), and control or lane geometry (0–2), scored 0–8 and split into High (6–8), Moderate (3–5), and Low (0–2) tiers | [`high_risk_network.py`](./analysis/high_risk_network.py), [`high_risk_network_scoring.py`](./analysis/high_risk_network_scoring.py) |
+| Which intersections are riskier than their traffic explains? | Safety performance functions μ = e<sup>a</sup>·ADT<sup>b</sup>, fit by **maximum likelihood** to a **zero-truncated negative binomial**, since zero-crash intersections are absent from the crash file. **Empirical Bayes** shrinkage (*Highway Safety Manual*) guards against regression to the mean | [`adt_rates.py`](./analysis/adt_rates.py) |
+| Do hotspots differ in *when* and *under what conditions* crashes happen? | Matrix of 47 locations × 18 condition shares, centered with equal variance per block, then a **singular value decomposition** checked against KSI share via Spearman correlation | [`conditions_svd.py`](./analysis/conditions_svd.py) |
+| Where are crashes concentrated? | Static maps, location rankings, a full project overview site, and an interactive **Leaflet** map with five layers, seven filter categories, Top 10/25/50 rankings (raw & Empirical Bayes excess), High Risk Network tiers, live charts, CSV export, Street View popups, and shareable URLs | [`crash_map.py`](./analysis/crash_map.py), [`build_site.py`](./analysis/build_site.py) |
 
-**Data cleaning** followed written guidance from City staff. The main decisions:
-- 552 unknown crash times were left out of the time-of-day analyses only.
-- 165 crashes with missing or invalid coordinates were left off the maps but kept in citywide totals; 4 swapped latitude/longitude pairs were corrected.
-- 406 intersections whose traffic count looked like a placeholder were left out of the traffic-adjusted ranking.
-- When drivers' conditions disagreed, one condition per crash was assigned by the City's rule.
+**Data cleaning** followed written guidance from City staff. Key decisions:
+- Assigned sequential row IDs 1–6,776 for confidentiality.
+- Excluded 552 unknown crash times (`9999`) from time-of-day analyses only.
+- Corrected 4 swapped latitude/longitude pairs and excluded 165 unmappable rows from maps and location rankings only (all 165 remain in citywide totals).
+- Excluded `LOCKEY 2` (30 pooled alley crashes) from location rankings and 406 intersections with placeholder ADT (≤ 2,500) from the traffic-adjusted ranking.
+- Assigned one representative driver condition per crash across multi-vehicle crashes using the City's rule.
 
-The full list is in the [data dictionary](./DATA_DICTIONARY.md).
+The full list of variables and cleaning rules is in [DATA_DICTIONARY.md](./DATA_DICTIONARY.md).
 
 ## My role
 
-I wrote the Python analysis pipeline in this folder: the hypothesis tests, the High Risk Network rebuild, the traffic-adjusted ranking, the SVD, and the static and interactive maps. I also wrote the data dictionary. Linda Ngo and Sophia Thompson made the driver, weather and light condition analysis (in R, not included here), and all three of us are writing the report.
+I wrote the Python analysis pipeline, project website, and interactive crash map in this folder: the Action Plan hypothesis tests, High Risk Network rebuild, Empirical Bayes traffic-adjusted ranking, hotspot external-conditions SVD, data dictionary, static figures, and web deployment. Teammates Linda Ngo and Sophia Thompson led the internal driver-condition analysis, driver-characteristics SVD, and intersection-characteristics SVD (summarized on the [live project site](https://lincoln-crash-map-2025.pages.dev/) and in the [presentation slides](https://lincoln-crash-map-2025.pages.dev/Connecting_the_Dots_Presentation.pdf)), and all three of us co-authored the presentation and final report.
 
 ## Reproducing
 
-The crash records came from the City of Lincoln and are **not included** in this repository. With the spreadsheet saved as `2025CrashData.xlsx` in this folder, each script rebuilds its outputs in `figures/`:
+The raw crash records came from the City of Lincoln and are **not included** in this repository. With the spreadsheet saved as `2025CrashData.xlsx` in this folder, each script rebuilds its outputs in `figures/`:
 
 ```bash
 cd vision-zero-crash-analysis
 uv run --with pandas --with openpyxl --with matplotlib --with contextily --with scipy python analysis/crash_map.py
+uv run --with pandas python analysis/build_site.py
 ```
 
 Every script lists its exact `uv run` command in its docstring.
@@ -89,8 +96,10 @@ Every script lists its exact `uv run` command in its docstring.
 
 ```text
 vision-zero-crash-analysis/
-├── analysis/             # one script per question (see Methods)
-├── figures/              # every chart, table (CSV) and the interactive map
-│   └── crash_map.html    # interactive map: open in a browser
-└── DATA_DICTIONARY.md    # the 25 fields used, code lists, cleaning guidance from the City
+├── analysis/                                    # Python scripts + HTML templates for map & project site
+├── figures/                                     # Charts, CSV tables, project site, map, and presentation PDF
+│   ├── index.html                               # Project overview site
+│   ├── crash_map.html                           # Full-screen interactive crash map
+│   └── Connecting_the_Dots_Presentation.pdf     # Final presentation slides
+└── DATA_DICTIONARY.md                           # The 25 fields used, code lists, and City staff guidance
 ```

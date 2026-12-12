@@ -943,6 +943,10 @@
 
   <div id="toolbar">
     <div class="tb-group glass">
+      <a id="btn-overview" class="tb-btn" href="index.html" title="Back to Project Overview" style="text-decoration:none">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <span class="lbl">Overview</span>
+      </a>
       <button id="btn-layers" class="tb-btn" type="button" title="Map layers & heat settings">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
         <span class="lbl">Layers</span>
@@ -1000,10 +1004,16 @@
     <span class="switch"><input id="lyr-ksi" type="checkbox" checked /><span class="slider"></span></span>
   </label>
 
-  <label class="switch-row">
-    <span style="font-weight:600" id="lyr-top-lbl">Top 25 Crash Locations</span>
-    <span class="switch"><input id="lyr-top" type="checkbox" /><span class="slider"></span></span>
-  </label>
+  <div>
+    <label class="switch-row">
+      <span style="font-weight:600" id="lyr-top-lbl">Top 25 Crash Locations</span>
+      <span class="switch"><input id="lyr-top" type="checkbox" /><span class="slider"></span></span>
+    </label>
+    <div class="layer-sub" id="top-controls" style="display:none">
+      <div class="range-row"><label>Size</label><input id="top-scale" type="range" min="50" max="300" step="10" value="100" /><span id="top-scale-v">100%</span></div>
+      <div class="range-row"><label>Opacity</label><input id="top-op" type="range" min="15" max="90" step="5" value="48" /><span id="top-op-v">48%</span></div>
+    </div>
+  </div>
 
   <div>
     <label class="switch-row">
@@ -1230,6 +1240,13 @@
     minOpacity: 0.24, maxZoom: 17.5, max: 1.0, radius: 9, blur: 11,
     gradient: { 0.2: '#2c7bb6', 0.4: '#00a6ca', 0.6: '#90eb9d', 0.8: '#f9d057', 1.0: '#d7191c' }
   }).addTo(map);
+  // leaflet.heat@0.2.0 accesses this._map._animating in redraw() without null-checking this._map.
+  // Guard redraw() so calling setLatLngs/setOptions while Heat is toggled off never throws.
+  const _origHeatRedraw = heatLayer.redraw;
+  heatLayer.redraw = function() {
+    if (!this._map) return this;
+    return _origHeatRedraw.call(this);
+  };
 
   const ksiLayer = L.featureGroup().addTo(map);
   const topLayer = L.featureGroup();
@@ -1669,6 +1686,7 @@
   let restoringState = false;
   let userMovedView = false;
   let lastFiltered = CRASHES;
+  let heatDirty = false;
   let dotsDirty = true;
 
   function setTopN(n) {
@@ -1738,13 +1756,15 @@
       </div>`).join('');
 
     const rowEls = [...listEl.children];
+    const topScale = +$('top-scale').value / 100;
+    const topOp = +$('top-op').value / 100;
 
     top.forEach((t, i) => {
       const p = t.p, rank = i + 1;
-      const radius = Math.min(22, 5 + t.n / 3.8);
+      const radius = Math.min(48, Math.min(22, 5 + t.n / 3.8) * topScale);
       const base = t.hidden
-        ? { weight: 2.2, dashArray: '4 3', fillOpacity: 0.18 }
-        : { weight: 1.5, dashArray: null, fillOpacity: 0.48 };
+        ? { weight: 2.2, dashArray: '4 3', fillOpacity: +(topOp * 0.375).toFixed(2) }
+        : { weight: 1.5, dashArray: null, fillOpacity: topOp };
 
       const sp = SEARCH_BY_KEY[t.key] || {
         key: t.key, name: p[0], lat: p[1], lon: p[2], kind: KINDS[p[3]], adt: p[4], tier: p[5], score: p[6], n: t.n, ksi: t.k
@@ -1781,7 +1801,7 @@
       const row = rowEls[i];
       const highlight = on => {
         row.classList.toggle('hl', on);
-        circle.setStyle(on ? { ...base, weight: base.weight + 2, fillOpacity: 0.82 } : base);
+        circle.setStyle(on ? { ...base, weight: base.weight + 2, fillOpacity: Math.min(0.95, +(topOp + 0.34).toFixed(2)) } : base);
         if (on) circle.bringToFront();
         label.setZIndexOffset(on ? 1000 : 0);
         const rEl = label.getElement()?.querySelector('.rank');
@@ -2061,9 +2081,14 @@
     }
     lastFiltered = pts;
 
-    // Update Heat Map (adapt saturation scale to filtered crash count)
-    heatLayer.setLatLngs(pts.map(c => [c[0], c[1]]));
-    updateHeatOptions(pts.length);
+    // Update Heat Map (lazy if hidden so detached leaflet-heat never throws or wastes work)
+    if (map.hasLayer(heatLayer)) {
+      heatLayer.setLatLngs(pts.map(c => [c[0], c[1]]));
+      updateHeatOptions(pts.length);
+      heatDirty = false;
+    } else {
+      heatDirty = true;
+    }
 
     // Update KSI Markers (KSI array is sorted with Serious first, Fatal last so Fatal stays on top)
     ksiLayer.clearLayers();
@@ -2213,7 +2238,16 @@
   // ==================== LAYER & TOOLBAR CONTROLS ====================
   function setLayerVisible(name, on) {
     if (name === 'heat') {
-      if (on) heatLayer.addTo(map); else map.removeLayer(heatLayer);
+      if (on) {
+        heatLayer.addTo(map);
+        if (heatDirty) {
+          heatLayer.setLatLngs(lastFiltered.map(c => [c[0], c[1]]));
+          updateHeatOptions(lastFiltered.length);
+          heatDirty = false;
+        }
+      } else {
+        map.removeLayer(heatLayer);
+      }
       $('lyr-heat').checked = on;
       $('heat-controls').style.display = on ? 'flex' : 'none';
     } else if (name === 'ksi') {
@@ -2223,6 +2257,7 @@
       if (on) topLayer.addTo(map); else map.removeLayer(topLayer);
       $('lyr-top').checked = on;
       $('top-layer-toggle').checked = on;
+      $('top-controls').style.display = on ? 'flex' : 'none';
     } else if (name === 'hrn') {
       if (on) { buildHrnLayer(); hrnLayer.addTo(map); } else map.removeLayer(hrnLayer);
       $('lyr-hrn').checked = on;
@@ -2273,6 +2308,15 @@
     });
   }
   ['heat-rad', 'heat-blur', 'heat-op'].forEach(id => $(id).addEventListener('input', () => updateHeatOptions()));
+
+  // Top N bubble sliders: scale radius and fill opacity for clearer screenshots on small subsets
+  function updateTopOptions() {
+    $('top-scale-v').textContent = `${$('top-scale').value}%`;
+    $('top-op-v').textContent = `${$('top-op').value}%`;
+    drawTopLocations(lastFiltered);
+    syncHash();
+  }
+  ['top-scale', 'top-op'].forEach(id => $(id).addEventListener('input', updateTopOptions));
 
   // Dynamic Floating Legend
   function updateLegend() {
@@ -2357,6 +2401,8 @@
     if (activeTab !== 'filters') p.set('tab', activeTab);
     if (rankMode !== 'count') p.set('rank', rankMode);
     if (topN !== 25) p.set('top', String(topN));
+    const bsize = +$('top-scale').value;
+    if (bsize !== 100) p.set('bsize', String(bsize));
 
     const onLayers = [];
     if (map.hasLayer(heatLayer)) onLayers.push('heat');
@@ -2480,6 +2526,11 @@
     }
     const tn = +p.get('top');
     if ([10, 25, 50].includes(tn)) setTopN(tn);
+    const bs = +p.get('bsize');
+    if (bs >= 50 && bs <= 300) {
+      $('top-scale').value = bs;
+      $('top-scale-v').textContent = `${bs}%`;
+    }
 
     if (p.has('layers')) {
       const set = new Set(p.get('layers').split(',').filter(Boolean));
@@ -2605,6 +2656,7 @@
   });
 
   // ==================== INITIAL RENDER ====================
+  if (window.location.protocol !== 'file:') $('btn-overview').setAttribute('href', './');
   restoringState = true;
   if (window.innerWidth <= 860) toggleSidebar(true);
   setTheme(savedTheme === 'dark' ? 'dark' : 'light', true);
