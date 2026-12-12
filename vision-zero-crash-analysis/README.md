@@ -9,7 +9,8 @@ In March 2026 the City of Lincoln adopted the *Safe Streets Lincoln Vision Zero 
 The analysis centers on **KSI crashes**, those in which someone was **k**illed or **s**eriously **i**njured. In 2025 there were **102 KSI crashes**: 17 fatal crashes (18 people killed) and 85 serious-injury-only crashes (93 people seriously injured).
 
 - **▶ [Open the live project site](https://lincoln-crash-map-2025.pages.dev/)**
-- **▶ [Launch the full-screen interactive crash map](https://lincoln-crash-map-2025.pages.dev/crash_map.html)** *(or download [`figures/crash_map.html`](./figures/crash_map.html))*
+- **▶ [Launch the 2D interactive crash map](https://lincoln-crash-map-2025.pages.dev/crash_map.html)** *(or download [`figures/crash_map.html`](./figures/crash_map.html))*
+- **▶ [Launch the 3D extruded crash map](https://lincoln-crash-map-2025.pages.dev/3d.html)** *(MapLibre GL JS + Deck.gl; or download [`figures/3d.html`](./figures/3d.html))*
 - **▶ [View the final presentation slides (PDF)](https://lincoln-crash-map-2025.pages.dev/Connecting_the_Dots_Presentation.pdf)** *(also included at [`figures/Connecting_the_Dots_Presentation.pdf`](./figures/Connecting_the_Dots_Presentation.pdf))*
 
 ---
@@ -65,7 +66,7 @@ An SVD of all **47 locations with 15 or more crashes** (excluding citywide alley
 | Does the High Risk Network still capture KSI crashes? | Rebuilt systemic risk scoring from road class (0–3), ADT (0–3), and control or lane geometry (0–2), scored 0–8 and split into High (6–8), Moderate (3–5), and Low (0–2) tiers | [`high_risk_network.py`](./analysis/high_risk_network.py), [`high_risk_network_scoring.py`](./analysis/high_risk_network_scoring.py) |
 | Which intersections are riskier than their traffic explains? | Safety performance functions μ = e<sup>a</sup>·ADT<sup>b</sup>, fit by **maximum likelihood** to a **zero-truncated negative binomial**, since zero-crash intersections are absent from the crash file. **Empirical Bayes** shrinkage (*Highway Safety Manual*) guards against regression to the mean | [`adt_rates.py`](./analysis/adt_rates.py) |
 | Do hotspots differ in *when* and *under what conditions* crashes happen? | Matrix of 47 locations × 18 condition shares, centered with equal variance per block, then a **singular value decomposition** checked against KSI share via Spearman correlation | [`conditions_svd.py`](./analysis/conditions_svd.py) |
-| Where are crashes concentrated? | Static maps, location rankings, a full project overview site, and an interactive **Leaflet** map with five layers, seven filter categories, Top 10/25/50 rankings (raw & Empirical Bayes excess), High Risk Network tiers, live charts, CSV export, Street View popups, and shareable URLs | [`crash_map.py`](./analysis/crash_map.py), [`build_site.py`](./analysis/build_site.py) |
+| Where are crashes concentrated? | Static maps, location rankings, a full project overview site, a 2D **Leaflet** map (five layers, Top 10/25/50 raw & Empirical Bayes excess, HRN tiers, live charts, CSV export, Street View popups), and a companion **3D MapLibre + Deck.gl** view extruding each intersection by crash count & severity with floating KSI beacons and 3D buildings | [`crash_map.py`](./analysis/crash_map.py), [`build_3d_map.py`](./analysis/build_3d_map.py), [`build_site.py`](./analysis/build_site.py) |
 
 **Data cleaning** followed written guidance from City staff. Key decisions:
 - Assigned sequential row IDs 1–6,776 for confidentiality.
@@ -87,6 +88,7 @@ The raw crash records came from the City of Lincoln and are **not included** in 
 ```bash
 cd vision-zero-crash-analysis
 uv run --with pandas --with openpyxl --with matplotlib --with contextily --with scipy python analysis/crash_map.py
+uv run python analysis/build_3d_map.py
 uv run --with pandas python analysis/build_site.py
 ```
 
@@ -96,10 +98,11 @@ Every script lists its exact `uv run` command in its docstring.
 
 ```text
 vision-zero-crash-analysis/
-├── analysis/                                    # Python scripts + HTML templates for map & project site
-├── figures/                                     # Charts, CSV tables, project site, map, and presentation PDF
+├── analysis/                                    # Python scripts + HTML templates for 2D/3D maps & site
+├── figures/                                     # Charts, CSV tables, project site, 2D/3D maps & slides PDF
 │   ├── index.html                               # Project overview site
-│   ├── crash_map.html                           # Full-screen interactive crash map
+│   ├── crash_map.html                           # Full-screen 2D interactive crash map
+│   ├── 3d.html                                  # Companion 3D extruded crash map (MapLibre + Deck.gl)
 │   └── Connecting_the_Dots_Presentation.pdf     # Final presentation slides
 └── DATA_DICTIONARY.md                           # The 25 fields used, code lists, and City staff guidance
 ```

@@ -597,7 +597,12 @@
   }
   .leaflet-popup-content { margin: 0 !important; font-family: var(--font) !important; font-size: 12.5px !important; line-height: 1.45 !important; }
   .leaflet-popup-tip { background: var(--surface-solid) !important; border: 1px solid var(--border-strong); }
-  .leaflet-popup-close-button { color: var(--text-3) !important; top: 8px !important; right: 8px !important; font-size: 18px !important; }
+  .leaflet-popup-close-button {
+    color: var(--text-3) !important; top: 4px !important; right: 4px !important;
+    font-size: 22px !important; width: 32px !important; height: 32px !important;
+    line-height: 30px !important; text-align: center; border-radius: 8px;
+    z-index: 10; touch-action: manipulation;
+  }
   .leaflet-tooltip {
     background: var(--surface-solid) !important; color: var(--text) !important;
     border: 1px solid var(--border-strong) !important; border-radius: 8px !important;
@@ -659,16 +664,27 @@
     .tb-btn { padding: 0 8px; }
   }
   @media (max-width: 860px) {
-    :root { --sidebar-w: min(350px, calc(100vw - 24px)); }
+    :root { --sidebar-w: min(350px, calc(100vw - 20px)); }
+    #reopen-btn { top: 10px; left: 10px; height: 40px; padding: 0 11px; font-size: 12.5px; }
     #top-bar, body.sb-collapsed #top-bar {
-      left: 14px; right: 14px; top: 14px;
+      left: 10px; right: 10px; top: 10px;
       flex-direction: column; align-items: stretch; gap: 8px;
     }
-    #toolbar { order: -1; align-self: flex-end; }
-    #search-wrap { order: 1; max-width: none; width: 100%; }
+    #toolbar {
+      order: -1; align-self: flex-end;
+      margin-left: 108px; max-width: calc(100% - 108px);
+      overflow-x: auto; scrollbar-width: none;
+    }
+    #toolbar::-webkit-scrollbar { display: none; }
+    #search-wrap { order: 1; flex: none; max-width: none; width: 100%; }
     body:not(.sb-collapsed) #top-bar { opacity: 0; pointer-events: none; }
     #legend-box { display: none; }
-    .popover { top: 60px; }
+    .popover { top: 58px; right: 10px; max-width: calc(100vw - 20px); }
+  }
+  @media (max-width: 540px) {
+    #btn-export, #btn-share, #btn-zoom-in, #btn-zoom-out { display: none; }
+    .tb-btn { height: 30px; padding: 0 7px; }
+    .tb-btn.icon-only { width: 30px; }
   }
 </style>
 </head>
@@ -946,6 +962,10 @@
       <a id="btn-overview" class="tb-btn" href="index.html" title="Back to Project Overview" style="text-decoration:none">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
         <span class="lbl">Overview</span>
+      </a>
+      <a id="btn-3d" class="tb-btn" href="3d.html" title="Open 3D extruded crash map with current filters" style="text-decoration:none">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M3 12l9 4.5 9-4.5"/><path d="M3 16.5L12 21l9-4.5"/></svg>
+        <span class="lbl">3D</span>
       </a>
       <button id="btn-layers" class="tb-btn" type="button" title="Map layers & heat settings">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
@@ -2441,6 +2461,8 @@
     const qs = p.toString();
     const nextUrl = qs ? `#${qs}` : (window.location.pathname + window.location.search);
     try { window.history.replaceState(null, '', nextUrl); } catch (_) {}
+    const b3d = $('btn-3d');
+    if (b3d) b3d.setAttribute('href', qs ? `3d.html#${qs}` : '3d.html');
   }
 
   function restoreFromHash() {

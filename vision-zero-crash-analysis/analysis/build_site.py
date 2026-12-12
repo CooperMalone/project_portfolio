@@ -4,7 +4,7 @@ generated CSV tables and analysis/site_template.html.
 Because figures/index.html sits alongside figures/crash_map.html and the
 PNG charts in figures/, it works identically both when opened directly from
 disk and when deployed to Cloudflare Pages with:
-    mkdir -p dist && cp figures/index.html figures/crash_map.html figures/*.png figures/*.pdf dist/
+    mkdir -p dist && cp figures/*.html figures/*.png figures/*.pdf dist/
 
 Run from the repo root:
     uv run --with pandas python analysis/build_site.py
