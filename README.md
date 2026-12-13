@@ -48,7 +48,7 @@ Lincoln Transportation and Utilities (LTU) gave our team its complete 2025 crash
 - **Statistics:** hypothesis testing, count models (Poisson, negative binomial), maximum likelihood, empirical Bayes, SVD/PCA, multiple-comparison control
 - **Machine learning:** CNN segmentation, transfer learning, mixed-precision training, model evaluation (IoU, F1), diagnosing why a model plateaus
 - **Engineering:** reproducible script pipelines, unit testing, HPC job scheduling, algorithm implementation at the bit level
-- **Communication:** technical reports, interactive maps and charts for a non-technical client
+- **Communication:** technical reports and presentations, interactive maps and charts for a non-technical client
 
 ## Contact
 
