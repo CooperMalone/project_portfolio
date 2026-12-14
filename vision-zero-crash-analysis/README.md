@@ -2,7 +2,7 @@
 
 **University of Nebraska–Lincoln · MATH 435**
 Team: Cooper Malone, Linda Ngo, Sophia Thompson · Client: City of Lincoln, NE (LTU)
-Status: analysis & presentation complete; final report being finalized
+Status: complete
 
 In March 2026 the City of Lincoln adopted the *Safe Streets Lincoln Vision Zero Action Plan*. Its goal is zero traffic deaths and serious injuries, and its priorities rest on crashes from 2014–2023. Lincoln Transportation and Utilities (LTU) gave our team the complete record of the **6,776 crashes reported in Lincoln in 2025** (137 fields per crash) to test whether the Action Plan's headline statistics, high-risk corridors, and intersection priorities still hold.
 
@@ -11,6 +11,7 @@ The analysis centers on **KSI crashes**, those in which someone was **k**illed o
 - **▶ [Open the live project site](https://lincoln-crash-map-2025.pages.dev/)**
 - **▶ [Launch the 2D interactive crash map](https://lincoln-crash-map-2025.pages.dev/crash_map.html)** *(or download [`figures/crash_map.html`](./figures/crash_map.html))*
 - **▶ [Launch the 3D extruded crash map](https://lincoln-crash-map-2025.pages.dev/3d.html)** *(MapLibre GL JS + Deck.gl; or download [`figures/3d.html`](./figures/3d.html))*
+- **▶ [Read the full project report (PDF)](https://lincoln-crash-map-2025.pages.dev/Connecting_the_Dots_Report.pdf)** *(also included at [`figures/Connecting_the_Dots_Report.pdf`](./figures/Connecting_the_Dots_Report.pdf))*
 - **▶ [View the final presentation slides (PDF)](https://lincoln-crash-map-2025.pages.dev/Connecting_the_Dots_Presentation.pdf)** *(also included at [`figures/Connecting_the_Dots_Presentation.pdf`](./figures/Connecting_the_Dots_Presentation.pdf))*
 
 ---
@@ -99,10 +100,11 @@ Every script lists its exact `uv run` command in its docstring.
 ```text
 vision-zero-crash-analysis/
 ├── analysis/                                    # Python scripts + HTML templates for 2D/3D maps & site
-├── figures/                                     # Charts, CSV tables, project site, 2D/3D maps & slides PDF
+├── figures/                                     # Charts, CSV tables, project site, 2D/3D maps & PDFs
 │   ├── index.html                               # Project overview site
 │   ├── crash_map.html                           # Full-screen 2D interactive crash map
 │   ├── 3d.html                                  # Companion 3D extruded crash map (MapLibre + Deck.gl)
+│   ├── Connecting_the_Dots_Report.pdf           # Final written project report
 │   └── Connecting_the_Dots_Presentation.pdf     # Final presentation slides
 └── DATA_DICTIONARY.md                           # The 25 fields used, code lists, and City staff guidance
 ```

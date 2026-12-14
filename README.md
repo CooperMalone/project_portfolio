@@ -15,7 +15,7 @@ Data science, statistics and machine learning projects from my work at the Unive
 
 <a href="https://lincoln-crash-map-2025.pages.dev/"><img src="./vision-zero-crash-analysis/figures/crash_map_preview.png" alt="Interactive 2025 Lincoln crash density map — click to explore" width="720"></a>
 
-**[Live project site →](https://lincoln-crash-map-2025.pages.dev/)** · **[2D crash map →](https://lincoln-crash-map-2025.pages.dev/crash_map.html)** · **[3D crash map →](https://lincoln-crash-map-2025.pages.dev/3d.html)** · **[Presentation slides (PDF) →](https://lincoln-crash-map-2025.pages.dev/Connecting_the_Dots_Presentation.pdf)**
+**[Live project site →](https://lincoln-crash-map-2025.pages.dev/)** · **[2D crash map →](https://lincoln-crash-map-2025.pages.dev/crash_map.html)** · **[3D crash map →](https://lincoln-crash-map-2025.pages.dev/3d.html)** · **[Full report (PDF) →](https://lincoln-crash-map-2025.pages.dev/Connecting_the_Dots_Report.pdf)** · **[Presentation slides (PDF) →](https://lincoln-crash-map-2025.pages.dev/Connecting_the_Dots_Presentation.pdf)**
 
 Lincoln Transportation and Utilities (LTU) gave our team its complete 2025 crash records to test whether its *Safe Streets Lincoln Vision Zero Action Plan* (2014–2023) still reflects the city's streets. I built the Python analysis pipeline, project site, and 2D/3D interactive maps:
 

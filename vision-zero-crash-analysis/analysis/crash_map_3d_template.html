@@ -859,7 +859,7 @@
   <div class="pop-title"><span>3D Bar Settings</span><button class="link-btn" id="close-layers" type="button">Done</button></div>
 
   <div class="range-row"><label for="sl-elev">Height</label><input id="sl-elev" type="range" min="30" max="250" step="10" value="100" /><span id="sl-elev-v">1.0×</span></div>
-  <div class="range-row"><label for="sl-rad">Width</label><input id="sl-rad" type="range" min="14" max="60" step="2" value="28" /><span id="sl-rad-v">28m</span></div>
+  <div class="range-row"><label for="sl-rad">Width</label><input id="sl-rad" type="range" min="12" max="50" step="2" value="22" /><span id="sl-rad-v">22m</span></div>
   <div>
     <span class="mini-label">Min Crashes per Bar (KSI always shown)</span>
     <div class="seg-group seg-group-4" id="minc-btns" style="margin-bottom:0">
@@ -980,7 +980,7 @@
 
   // ==================== STATE ====================
   let elevMult = 1.0;
-  let colRadius = 28;
+  let colRadius = 22;
   let minColCrashes = 1;
   let activeTab = 'filters';
   let activeQuarter = '';
@@ -1076,7 +1076,7 @@
   });
 
   function ensure3DBuildings() {
-    if (!map || !map.isStyleLoaded()) return;
+    if (!map || !map.getStyle()) return;
     if (!map.getSource('ofm-buildings')) {
       try {
         map.addSource('ofm-buildings', {
@@ -1138,6 +1138,7 @@
 
   map.on('pitchend', () => updatePitchButton());
   map.on('style.load', () => { ensure3DBuildings(); refreshOverlay(); });
+  map.on('styledata', () => { if (!map.getLayer('3d-buildings')) ensure3DBuildings(); });
   map.on('load', () => { ensure3DBuildings(); refreshOverlay(); });
 
   // ==================== POPUP BUILDERS (MATCH 2D MAP) ====================
@@ -1472,10 +1473,10 @@
 
   function columnColor(d) {
     if (highlightKey && d.key === highlightKey) return [96, 165, 250, 255];
-    if (d.fatal > 0) return [220, 38, 38, 250];
-    if (d.ksi > 0) return [249, 115, 22, 242];
-    if (d.minor > 0) return [245, 158, 11, d.crashes >= 3 ? 225 : 165];
-    return [20, 184, 166, d.crashes >= 3 ? 195 : 95];
+    if (d.fatal > 0) return [220, 38, 38, 255];
+    if (d.ksi > 0) return [249, 115, 22, 255];
+    if (d.minor > 0) return d.crashes >= 3 ? [245, 158, 11, 255] : [186, 128, 20, 255];
+    return d.crashes >= 3 ? [20, 184, 166, 255] : [22, 116, 118, 255];
   }
 
   function buildLayers() {
@@ -1486,11 +1487,20 @@
       ? lastColumns
       : lastColumns.filter(d => d.crashes >= minColCrashes || d.ksi > 0);
 
-    // 1. Always-on 3D Extruded Crash Frequency Bars
+    // Deterministic tiny elevation tie-breaker eliminates WebGL Z-fighting when adjacent bars touch
+    // and ensures higher-severity bars (Fatal > Serious > Minor > PDO) always render cleanly on top
+    const colElevation = (d, i) => {
+      const sevBias = d.fatal > 0 ? 0.12 : d.ksi > 0 ? 0.08 : d.minor > 0 ? 0.04 : 0;
+      const microJitter = ((i % 19) * 0.0018);
+      return d.crashes + sevBias + microJitter;
+    };
+
+    // 1. Always-on 3D Extruded Crash Frequency Bars (solid opaque + 17° off-grid angle eliminates side-wall Z-fighting)
     layers.push(new deck.ColumnLayer({
       id: 'crash-columns',
       data: visibleColumns,
       diskResolution: 6,
+      angle: 17,
       radius: colRadius,
       extruded: true,
       pickable: true,
@@ -1498,9 +1508,10 @@
       highlightColor: [255, 255, 255, 115],
       elevationScale: scale,
       getPosition: d => [d.lon, d.lat],
-      getElevation: d => d.crashes,
+      getElevation: (d, { index }) => colElevation(d, index),
       getFillColor: columnColor,
       material: { ambient: 0.65, diffuse: 0.6, shininess: 48, specularColor: [90, 110, 140] },
+      parameters: { cull: true },
       updateTriggers: {
         getElevation: [filterTick, scale, minColCrashes],
         getFillColor: [filterTick, minColCrashes, highlightKey]
@@ -1519,21 +1530,39 @@
       }
     }));
 
-    // 2. Always-on Floating KSI Beacons (snapped dead-center onto column peaks)
+    // 2. Always-on Floating KSI Beacons (centered on single-KSI bars; cleanly fanned out when 2+ KSI share a location)
     if (lastFilteredKsi.length) {
       const colByKey = new Map();
-      for (const col of visibleColumns) colByKey.set(col.key, col);
+      visibleColumns.forEach((col, idx) => colByKey.set(col.key, { col, topZ: colElevation(col, idx) * scale }));
+
+      const totalAtKey = new Map();
+      for (const k of lastFilteredKsi) {
+        const key = CASE_TO_KEY.get(String(k[15])) || '';
+        totalAtKey.set(key, (totalAtKey.get(key) || 0) + 1);
+      }
+
       const seenAtKey = new Map();
       const ksiWithZ = lastFilteredKsi.map(k => {
         const key = CASE_TO_KEY.get(String(k[15])) || '';
-        const col = colByKey.get(key);
-        const stackIdx = seenAtKey.get(key) || 0;
-        seenAtKey.set(key, stackIdx + 1);
-        const lon = col ? col.lon : k[1];
-        const lat = col ? col.lat : k[0];
-        const baseZ = col ? col.crashes * scale : 0;
-        const z = baseZ + 68 + stackIdx * 62;
-        return { k, lon, lat, baseZ, z };
+        const entry = colByKey.get(key);
+        const idx = seenAtKey.get(key) || 0;
+        seenAtKey.set(key, idx + 1);
+        const count = totalAtKey.get(key) || 1;
+
+        const baseLon = entry ? entry.col.lon : k[1];
+        const baseLat = entry ? entry.col.lat : k[0];
+        const baseZ = entry ? entry.topZ : 0;
+
+        let lon = baseLon, lat = baseLat, z = baseZ + 72;
+        if (count > 1) {
+          // Fan multiple KSI pins cleanly around the bar peak so neither blocks the other
+          const angle = (2 * Math.PI * idx) / count + Math.PI / 6;
+          const spreadDeg = 0.00032; // ~28m radial spread
+          lon = baseLon + Math.cos(angle) * spreadDeg * 1.25;
+          lat = baseLat + Math.sin(angle) * spreadDeg;
+          z = baseZ + 88;
+        }
+        return { k, baseLon, baseLat, lon, lat, baseZ, z };
       });
 
       layers.push(new deck.LineLayer({
@@ -1541,9 +1570,9 @@
         data: ksiWithZ,
         pickable: false,
         widthMinPixels: 1.6,
-        getSourcePosition: d => [d.lon, d.lat, d.baseZ],
+        getSourcePosition: d => [d.baseLon, d.baseLat, d.baseZ],
         getTargetPosition: d => [d.lon, d.lat, d.z],
-        getColor: d => d.k[2] ? [239, 68, 68, 190] : [249, 115, 22, 165]
+        getColor: d => d.k[2] ? [239, 68, 68, 195] : [249, 115, 22, 175]
       }));
 
       layers.push(new deck.ScatterplotLayer({
@@ -2050,7 +2079,7 @@
   $('btn-theme').addEventListener('click', () => {
     const next = currentTheme === 'dark' ? 'light' : 'dark';
     applyThemeUI(next);
-    map.setStyle(STYLES[next]);
+    map.setStyle(STYLES[next], { diff: false });
     syncHash();
   });
 
@@ -2167,7 +2196,7 @@
     const theme = p.get('theme');
     if ((theme === 'light' || theme === 'dark') && theme !== currentTheme) {
       applyThemeUI(theme);
-      map.setStyle(STYLES[theme]);
+      map.setStyle(STYLES[theme], { diff: false });
     }
 
     if (p.has('from') || p.has('to')) {
