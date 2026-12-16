@@ -931,12 +931,19 @@
 
       <div class="card" style="font-size:11.5px;color:var(--text-2);display:flex;flex-direction:column;gap:8px">
         <div class="card-title">Data &amp; Methodology</div>
-        <p style="margin:0"><b>Data:</b> City of Lincoln crash records for Jan 1 – Dec 31, 2025: 6,776 total crashes. 6,611 have usable coordinates and are mapped; 165 count in citywide totals but lack mappable coordinates. Severity counts may be updated post-report.</p>
-        <p style="margin:0"><b>KSI Crashes:</b> Crashes in which at least one person was killed (17) or suspected seriously injured (84). Every count on this map counts <i>crashes</i>, not people.</p>
-        <p style="margin:0"><b>Filters &amp; Models:</b> Filters update the heat map, individual dots, KSI markers, analytics charts, and Top 25 by crash count. The High Risk Network layer and traffic-adjusted Empirical Bayes excess ranking describe full-year 2025 risk.</p>
-        <p style="margin:0"><b>Traffic (ADT):</b> Values originate from the crash dataset. Which street they describe at an intersection is being confirmed with the City; intersections with rounded values &le; 2,500 vehicles/day are excluded from excess-crash modeling.</p>
+        <p style="margin:0"><b>Data:</b> Lincoln Transportation and Utilities (LTU) crash records for Jan 1 – Dec 31, 2025: 6,776 total crashes across 2,992 distinct locations (<code>LOCKEY</code>s). 6,611 have usable coordinates and are mapped; 165 count in citywide totals but lack mappable coordinates. Injury counts should be treated as near-final.</p>
+        <p style="margin:0"><b>KSI Crashes:</b> Crashes with at least one fatality (17 fatal crashes, 18 killed) or suspected serious injury (84 mapped serious-injury crashes; 102 KSI citywide, 93 seriously injured). Every count on this map measures <i>crashes</i>, not people.</p>
+        <p style="margin:0"><b>Filters &amp; Models:</b> Filters update the heat map, individual dots, KSI markers, analytics charts, and Top 25 by crash count. The High Risk Network layer and Empirical Bayes excess ranking describe full-year 2025 risk.</p>
+        <p style="margin:0"><b>Traffic (ADT):</b> For intersections, ADT is the total vehicles entering per day from all approaches combined (confirmed by City staff). The 406 intersections with default placeholder values &le; 2,500 vehicles/day are excluded from excess-crash modeling, leaving 925 rated intersections.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px solid var(--border);font-size:11px;font-weight:600">
+          <a href="index.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Overview</a>
+          <a href="3d.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">3D Map</a>
+          <a href="Connecting_the_Dots_Report.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Report (PDF) ↗</a>
+          <a href="Connecting_the_Dots_Presentation.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Slides (PDF) ↗</a>
+          <a href="Safe_Streets_Lincoln_Vision_Zero_Action_Plan.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Action Plan (PDF) ↗</a>
+        </div>
         <p style="margin:0;padding-top:6px;border-top:1px solid var(--border);color:var(--text-3)">
-          Prepared by <b>Cooper Malone, Linda Ngo, and Sophia Thompson</b> · MATH 435, University of Nebraska–Lincoln. Generated December 4, 2026.<br>
+          Prepared by <b>Cooper Malone, Linda Ngo, and Sophia Thompson</b> · MATH 435, University of Nebraska–Lincoln. Updated December 15, 2026.<br>
           Shortcuts: <span class="kbd">/</span> Search · <span class="kbd">T</span> Theme · <span class="kbd">R</span> Reset view · <span class="kbd">[</span> Sidebar · <span class="kbd">Esc</span> Close
         </p>
       </div>

@@ -37,13 +37,11 @@
     --accent-border: rgba(37, 99, 235, 0.28);
     --accent-text: #1d4ed8;
     --fatal: #991b1b;
-    --fatal-soft: rgba(153, 27, 27, 0.11);
-    --serious: #c2410c;
+    --fatal-soft: rgba(153, 27, 27, 0.12);
+    --serious: #ea580c;
     --serious-soft: rgba(234, 88, 12, 0.12);
     --green: #15803d;
     --green-soft: rgba(22, 163, 74, 0.12);
-    --purple: #6d28d9;
-    --purple-soft: rgba(109, 40, 217, 0.11);
     --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
     --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
     --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
@@ -68,14 +66,12 @@
     --accent-soft: rgba(59, 130, 246, 0.16);
     --accent-border: rgba(96, 165, 250, 0.40);
     --accent-text: #60a5fa;
-    --fatal: #fca5a5;
+    --fatal: #f87171;
     --fatal-soft: rgba(239, 68, 68, 0.18);
     --serious: #fb923c;
     --serious-soft: rgba(249, 115, 22, 0.18);
     --green: #4ade80;
     --green-soft: rgba(34, 197, 94, 0.16);
-    --purple: #c084fc;
-    --purple-soft: rgba(168, 85, 247, 0.18);
     --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
     --shadow-md: 0 10px 32px rgba(0, 0, 0, 0.42);
     --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.62);
@@ -178,13 +174,6 @@
   .hero-grid {
     display: grid; grid-template-columns: 1.05fr 1fr; gap: 36px; align-items: center;
   }
-  .eyebrow {
-    display: inline-flex; align-items: center; gap: 8px;
-    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
-    color: var(--accent-text); background: var(--accent-soft);
-    border: 1px solid var(--accent-border); padding: 4px 11px; border-radius: 99px;
-    margin-bottom: 14px;
-  }
   h1 {
     margin: 0 0 6px; font-size: clamp(32px, 4vw, 46px); font-weight: 800;
     line-height: 1.08; letter-spacing: -0.035em; color: var(--text);
@@ -223,22 +212,49 @@
   .hero-card {
     position: relative; display: block; border-radius: var(--radius-xl); overflow: hidden;
     border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg);
-    background: #0b1120; transition: transform .22s var(--ease), box-shadow .22s var(--ease);
+    background: var(--surface); transition: transform .22s var(--ease), box-shadow .22s var(--ease);
   }
-  .hero-card:hover { transform: translateY(-3px); box-shadow: 0 26px 60px rgba(15, 23, 42, 0.24); }
-  .hero-card img { display: block; width: 100%; height: auto; }
+  .hero-card:hover { transform: translateY(-3px); box-shadow: 0 26px 60px rgba(15, 23, 42, 0.20); }
+  [data-theme="dark"] .hero-card:hover { box-shadow: 0 26px 60px rgba(0, 0, 0, 0.65); }
+  .hero-card-link { display: block; position: relative; text-decoration: none !important; }
+  .hero-card-link img {
+    display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover;
+    transition: opacity .18s var(--ease);
+  }
+  .hero-card-link img.switching { opacity: 0.22; }
+  .hero-mode-toggle {
+    position: absolute; top: 12px; left: 12px; z-index: 3;
+    display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+    border-radius: 99px;
+    background: var(--surface-glass); border: 1px solid var(--border-strong);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: var(--shadow-sm);
+  }
+  .hero-mode-btn {
+    border: none; background: transparent; color: var(--text-2);
+    font-family: var(--font); font-size: 12px; font-weight: 600;
+    padding: 5px 11px; border-radius: 99px; cursor: pointer;
+    transition: background .15s var(--ease), color .15s var(--ease);
+  }
+  .hero-mode-btn:hover { color: var(--text); }
+  .hero-mode-btn.active {
+    background: var(--accent); color: #fff; font-weight: 700;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+  }
   .hero-card-pill {
-    position: absolute; right: 12px; bottom: 12px;
+    position: absolute; right: 12px; bottom: 12px; z-index: 2;
     display: inline-flex; align-items: center; gap: 6px;
     padding: 6px 12px; border-radius: 99px;
-    background: rgba(15, 23, 42, 0.82); color: #f8fafc;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    background: var(--surface-glass); color: var(--text);
+    border: 1px solid var(--border-strong);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     font-size: 12px; font-weight: 600;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-    transition: background .16s var(--ease), transform .16s var(--ease);
+    box-shadow: var(--shadow-md);
+    transition: background .16s var(--ease), color .16s var(--ease), border-color .16s var(--ease), transform .16s var(--ease);
   }
-  .hero-card:hover .hero-card-pill { background: var(--accent); border-color: rgba(255,255,255,.32); transform: translateY(-1px); }
+  .hero-card-link:hover .hero-card-pill {
+    background: var(--accent); color: #fff; border-color: var(--accent); transform: translateY(-1px);
+  }
 
   /* KPI Strip */
   .kpi-grid {
@@ -247,15 +263,11 @@
   }
   .kpi {
     background: var(--surface); border: 1px solid var(--border);
-    border-top: 3px solid var(--accent);
     border-radius: var(--radius-lg); padding: 16px 18px; box-shadow: var(--shadow-sm);
   }
-  .kpi.kpi-blue { border-top-color: var(--accent); }
-  .kpi.kpi-green { border-top-color: var(--green); }
-  .kpi.kpi-orange { border-top-color: var(--serious); }
-  .kpi.kpi-purple { border-top-color: var(--purple); }
-  .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-  .kpi-k { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
+  .kpi:hover { border-color: var(--border-strong); }
+  .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; margin-bottom: 8px; }
+  .kpi-k { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); white-space: nowrap; }
   .kpi-v { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .kpi-sub { font-size: 12.5px; color: var(--text-2); margin-top: 5px; line-height: 1.4; }
 
@@ -264,12 +276,12 @@
     display: inline-flex; align-items: center; gap: 4px;
     font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; white-space: nowrap;
   }
-  .badge-sig { background: var(--serious-soft); color: var(--serious); }
+  .badge-sig { background: var(--fatal-soft); color: var(--fatal); }
   .badge-good { background: var(--green-soft); color: var(--green); }
-  .badge-warn { background: var(--purple-soft); color: var(--purple); }
+  .badge-warn { background: var(--serious-soft); color: var(--serious); }
   .badge-muted { background: var(--surface-subtle); color: var(--text-3); }
 
-  /* Sections & Per-Section Color Themes */
+  /* Sections (unified primary accent; reserve red/amber/green for data meaning) */
   section.sec {
     --sec: var(--accent);
     --sec-ink: var(--accent-text);
@@ -279,22 +291,6 @@
   }
   section.sec:nth-of-type(even) { background: var(--bg-alt); }
   section.sec:last-of-type { border-bottom: none; }
-
-  #findings { --sec: #c2410c; --sec-ink: #c2410c; --sec-soft: rgba(234, 88, 12, 0.11); --sec-border: rgba(234, 88, 12, 0.30); }
-  #hotspots { --sec: #6d28d9; --sec-ink: #6d28d9; --sec-soft: rgba(109, 40, 217, 0.10); --sec-border: rgba(109, 40, 217, 0.28); }
-  #conditions { --sec: #0284c7; --sec-ink: #0369a1; --sec-soft: rgba(2, 132, 199, 0.10); --sec-border: rgba(2, 132, 199, 0.28); }
-  #drivers { --sec: #b91c1c; --sec-ink: #991b1b; --sec-soft: rgba(185, 28, 28, 0.10); --sec-border: rgba(185, 28, 28, 0.28); }
-  #map-layers { --sec: #0f766e; --sec-ink: #0f766e; --sec-soft: rgba(15, 118, 110, 0.10); --sec-border: rgba(15, 118, 110, 0.28); }
-  #implications { --sec: #2563eb; --sec-ink: #1d4ed8; --sec-soft: rgba(37, 99, 235, 0.10); --sec-border: rgba(37, 99, 235, 0.28); }
-  #methods { --sec: #475569; --sec-ink: #334155; --sec-soft: rgba(71, 85, 105, 0.10); --sec-border: rgba(71, 85, 105, 0.26); }
-
-  [data-theme="dark"] #findings { --sec: #ea580c; --sec-ink: #fb923c; --sec-soft: rgba(249, 115, 22, 0.16); --sec-border: rgba(251, 146, 60, 0.38); }
-  [data-theme="dark"] #hotspots { --sec: #7c3aed; --sec-ink: #c084fc; --sec-soft: rgba(168, 85, 247, 0.16); --sec-border: rgba(192, 132, 252, 0.38); }
-  [data-theme="dark"] #conditions { --sec: #0284c7; --sec-ink: #38bdf8; --sec-soft: rgba(56, 189, 248, 0.15); --sec-border: rgba(56, 189, 248, 0.36); }
-  [data-theme="dark"] #drivers { --sec: #dc2626; --sec-ink: #f87171; --sec-soft: rgba(239, 68, 68, 0.16); --sec-border: rgba(248, 113, 113, 0.38); }
-  [data-theme="dark"] #map-layers { --sec: #0d9488; --sec-ink: #2dd4bf; --sec-soft: rgba(45, 212, 191, 0.15); --sec-border: rgba(45, 212, 191, 0.36); }
-  [data-theme="dark"] #implications { --sec: #2563eb; --sec-ink: #60a5fa; --sec-soft: rgba(59, 130, 246, 0.16); --sec-border: rgba(96, 165, 250, 0.38); }
-  [data-theme="dark"] #methods { --sec: #64748b; --sec-ink: #cbd5e1; --sec-soft: rgba(148, 163, 184, 0.14); --sec-border: rgba(148, 163, 184, 0.30); }
 
   section.sec .sec-head .btn-secondary:hover {
     border-color: var(--sec-border); color: var(--sec-ink); background: var(--sec-soft);
@@ -398,19 +394,17 @@
   .method-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
   .method-card {
     background: var(--surface); border: 1px solid var(--border);
-    border-left: 3.5px solid var(--sec);
     border-radius: var(--radius-md); padding: 16px 18px; box-shadow: var(--shadow-sm);
   }
-  .method-card:hover { border-color: var(--sec-border); border-left-color: var(--sec); }
+  .method-card:hover { border-color: var(--border-strong); }
   .method-card h3 { margin: 0 0 6px; font-size: 14.5px; font-weight: 700; color: var(--text); }
   .method-card p { margin: 0; font-size: 13.5px; color: var(--text-2); }
   .impact-card {
     background: var(--surface); border: 1px solid var(--border);
-    border-top: 3.5px solid var(--sec);
     border-radius: var(--radius-md); padding: 18px 20px; box-shadow: var(--shadow-sm);
     transition: transform .2s var(--ease), box-shadow .2s var(--ease), border-color .2s var(--ease);
   }
-  .impact-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--sec-border); border-top-color: var(--sec); }
+  .impact-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
   .impact-tag {
     display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase;
     letter-spacing: .05em; color: var(--sec-ink); margin-bottom: 6px;
@@ -563,9 +557,7 @@
     .brand { font-size: 13.5px; gap: 8px; }
     .brand-year { display: none; }
     .nav-actions .btn-sm { padding: 6px 9px; font-size: 11.5px; }
-    .nav-actions .btn-3d .lbl-view { display: none; }
     .hero { padding: 30px 0 32px; }
-    .eyebrow { border-radius: 12px; line-height: 1.4; font-size: 11px; }
     .hero-ctas .btn { width: 100%; justify-content: center; }
     .sec-head { gap: 12px; }
     .sec-actions { width: 100%; }
@@ -603,13 +595,8 @@
         <svg id="ico-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         <svg id="ico-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
       </button>
-      <a class="btn btn-secondary btn-sm btn-3d" href="3d.html" title="Explore 2025 Lincoln crashes in 3D">
-        <span>3D<span class="lbl-view"> View</span></span>
-      </a>
-      <a class="btn btn-primary btn-sm" href="crash_map.html">
-        <span>Interactive Map</span>
-        <span aria-hidden="true">→</span>
-      </a>
+      <a class="btn btn-primary btn-sm" href="crash_map.html" title="Open the interactive 2025 Lincoln 2D crash map">2D Map</a>
+      <a class="btn btn-secondary btn-sm" href="3d.html" title="Open the interactive 2025 Lincoln 3D crash map">3D Map</a>
     </div>
   </div>
   <nav class="mobile-nav" aria-label="Page sections">
@@ -629,10 +616,9 @@
   <div class="container">
     <div class="hero-grid">
       <div>
-        <div class="eyebrow hero-stagger d1">MATH 435 · University of Nebraska–Lincoln · Lincoln Vision Zero</div>
-        <h1 class="hero-stagger d2">Connecting the Dots:</h1>
+        <h1 class="hero-stagger d1">Connecting the Dots:</h1>
         <p class="hero-sub hero-stagger d2">An Update of the City's Crash Analysis with 2025 Data</p>
-        <p class="hero-byline hero-stagger d3">Cooper Malone, Linda Ngo, and Sophia Thompson</p>
+        <p class="hero-byline hero-stagger d2">Cooper Malone, Linda Ngo, and Sophia Thompson · University of Nebraska–Lincoln</p>
         <p class="lead hero-stagger d3">
           Updating Lincoln's <strong>Vision Zero</strong> analysis, originally published in the
           <em>Safe Streets Lincoln Vision Zero Action Plan</em> (2014–2023), using all
@@ -646,21 +632,27 @@
         </div>
 
         <div class="deep-row hero-stagger d5">
-          <span class="deep-lbl">Project files:</span>
           <a class="deep-chip is-file" href="Connecting_the_Dots_Report.pdf" target="_blank" rel="noopener">Full Report (PDF) ↗</a>
           <a class="deep-chip is-file" href="Connecting_the_Dots_Presentation.pdf" target="_blank" rel="noopener">Presentation Slides (PDF) ↗</a>
+          <a class="deep-chip is-file" href="Safe_Streets_Lincoln_Vision_Zero_Action_Plan.pdf" target="_blank" rel="noopener">Vision Zero Action Plan (PDF) ↗</a>
         </div>
       </div>
 
-      <a class="hero-card hero-stagger d6" href="crash_map.html" title="Open the full-screen interactive 2025 Lincoln crash map">
-        <img src="crash_map_preview.png" alt="Interactive 2025 Lincoln crash density map preview" />
-        <span class="hero-card-pill" aria-hidden="true">Open Interactive Map ↗</span>
-      </a>
+      <div class="hero-card hero-stagger d6">
+        <div class="hero-mode-toggle" role="tablist" aria-label="Hero map preview mode">
+          <button type="button" class="hero-mode-btn active" data-hero-mode="2d" aria-selected="true">2D Map</button>
+          <button type="button" class="hero-mode-btn" data-hero-mode="3d" aria-selected="false">3D Map</button>
+        </div>
+        <a id="hero-map-link" class="hero-card-link" href="crash_map.html" title="Open the full-screen interactive 2025 Lincoln 2D crash map">
+          <img id="hero-map-img" src="hero_2d_light.png" alt="Interactive 2025 Lincoln 2D crash map preview" />
+          <span id="hero-map-pill" class="hero-card-pill" aria-hidden="true">Open 2D Map ↗</span>
+        </a>
+      </div>
     </div>
 
     <!-- Headline KPI Cards -->
     <div class="kpi-grid">
-      <div class="kpi kpi-blue">
+      <div class="kpi">
         <div class="kpi-top">
           <span class="kpi-k">2025 Crashes</span>
           <span class="badge badge-muted">2,992 locations</span>
@@ -669,31 +661,31 @@
         <div class="kpi-sub">6,611 mapped on street grid; 4,296 at intersections, 2,480 midblock.</div>
       </div>
 
-      <div class="kpi kpi-green">
+      <div class="kpi">
         <div class="kpi-top">
           <span class="kpi-k">KSI Crashes</span>
-          <span class="badge badge-good">−22% vs. Action Plan</span>
+          <span class="badge badge-good">−22% vs. Plan</span>
         </div>
         <div class="kpi-v">102</div>
         <div class="kpi-sub">17 fatal (18 killed) &amp; 85 serious-injury (93 seriously injured). Down from 130.5/yr in 2014–2023 (<em>p</em> = 0.006).</div>
       </div>
 
-      <div class="kpi kpi-orange">
+      <div class="kpi">
         <div class="kpi-top">
           <span class="kpi-k">Pedestrian KSI</span>
-          <span class="badge badge-sig">Nearly 2× Action Plan</span>
+          <span class="badge badge-sig">Nearly 2× Plan</span>
         </div>
         <div class="kpi-v">20.6%</div>
         <div class="kpi-sub">21 of 102 KSI crashes vs. 11.0% in the 2014–2023 Action Plan (<em>p</em> = 0.003, passes Bonferroni).</div>
       </div>
 
-      <div class="kpi kpi-purple">
+      <div class="kpi">
         <div class="kpi-top">
           <span class="kpi-k">Hidden Risks</span>
-          <span class="badge badge-warn">925 rated</span>
+          <span class="badge badge-warn">Up to 5.1×</span>
         </div>
         <div class="kpi-v">8 sites</div>
-        <div class="kpi-sub">Intersections outside Top 25 by raw count that rank Top 25 by traffic-adjusted excess (up to 5.1× expected).</div>
+        <div class="kpi-sub">Outside Top 25 by raw count, yet Top 25 by traffic-adjusted excess across 925 rated intersections.</div>
       </div>
     </div>
   </div>
@@ -827,7 +819,7 @@
               None of these intersections make the Top 25 by raw crash count, yet all rank Top 25 once traffic volume and control type are accounted for.
             </p>
           </div>
-          <span class="badge badge-sig">17 consistent + 8 hidden = Top 25</span>
+          <span class="badge badge-warn">17 consistent + 8 hidden = Top 25</span>
         </div>
         <div class="tbl-wrap">
           <table>
@@ -1290,7 +1282,7 @@
     <div>
       <strong style="color:var(--text)">Connecting the Dots · Lincoln Vision Zero 2025 Update</strong><br />
       Updating the <em>Safe Streets Lincoln Vision Zero Action Plan</em> (2014–2023) · Cooper Malone, Linda Ngo, and Sophia Thompson · MATH 435, University of Nebraska–Lincoln.<br />
-      Crash records provided by the City of Lincoln (Jan 1 – Dec 31, 2025). Page generated December 13, 2026.
+      Crash records provided by the City of Lincoln (Jan 1 – Dec 31, 2025). Page generated December 15, 2026.
     </div>
     <div class="foot-links">
       <a href="crash_map.html">Interactive Map</a>
@@ -1303,6 +1295,7 @@
       <a href="https://github.com/CooperMalone/project_portfolio/tree/main/vision-zero-crash-analysis" target="_blank" rel="noopener">GitHub Portfolio ↗</a>
       <a href="Connecting_the_Dots_Report.pdf" target="_blank" rel="noopener">Full Report (PDF) ↗</a>
       <a href="Connecting_the_Dots_Presentation.pdf" target="_blank" rel="noopener">Presentation (PDF) ↗</a>
+      <a href="Safe_Streets_Lincoln_Vision_Zero_Action_Plan.pdf" target="_blank" rel="noopener">Vision Zero Action Plan (PDF) ↗</a>
     </div>
   </div>
 </footer>
@@ -1325,19 +1318,77 @@
 (() => {
   'use strict';
 
-  // Theme sync with interactive map via shared localStorage key
+  // Theme sync with interactive maps + dynamic 2D/3D Light/Dark hero preview
   const $ = id => document.getElementById(id);
-  function setTheme(theme) {
+  let heroMode = '2d';
+  const heroImg = $('hero-map-img');
+  const heroLink = $('hero-map-link');
+  const heroPill = $('hero-map-pill');
+  const heroMeta = {
+    '2d': {
+      href: 'crash_map.html',
+      title: 'Open the full-screen interactive 2025 Lincoln 2D crash map',
+      alt: 'Interactive 2025 Lincoln 2D crash map preview',
+      pill: 'Open 2D Map ↗'
+    },
+    '3d': {
+      href: '3d.html',
+      title: 'Open the full-screen interactive 2025 Lincoln 3D extruded crash map',
+      alt: 'Interactive 2025 Lincoln 3D extruded crash map preview',
+      pill: 'Open 3D Map ↗'
+    }
+  };
+  function updateHeroPreview(animate) {
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const nextSrc = `hero_${heroMode}_${theme}.png`;
+    const meta = heroMeta[heroMode];
+    heroLink.href = meta.href;
+    heroLink.title = meta.title;
+    heroPill.textContent = meta.pill;
+    if (heroImg.getAttribute('src') === nextSrc) return;
+    if (!animate) {
+      heroImg.src = nextSrc;
+      heroImg.alt = meta.alt;
+      return;
+    }
+    heroImg.classList.add('switching');
+    setTimeout(() => {
+      heroImg.src = nextSrc;
+      heroImg.alt = meta.alt;
+      const done = () => heroImg.classList.remove('switching');
+      if (heroImg.complete) done();
+      else heroImg.addEventListener('load', done, { once: true });
+    }, 100);
+  }
+  ['hero_2d_light.png', 'hero_2d_dark.png', 'hero_3d_light.png', 'hero_3d_dark.png'].forEach(src => {
+    const img = new Image();
+    img.src = src;
+  });
+
+  function setTheme(theme, animateHero = true) {
     document.documentElement.setAttribute('data-theme', theme);
     const isDark = theme === 'dark';
     $('ico-moon').style.display = isDark ? 'none' : 'block';
     $('ico-sun').style.display = isDark ? 'block' : 'none';
     try { localStorage.setItem('lincoln_crash_theme', theme); } catch (_) {}
+    updateHeroPreview(animateHero);
   }
   const saved = (() => { try { return localStorage.getItem('lincoln_crash_theme'); } catch (_) { return null; } })();
-  setTheme(saved === 'dark' ? 'dark' : 'light');
+  setTheme(saved === 'dark' ? 'dark' : 'light', false);
   $('btn-theme').addEventListener('click', () => {
-    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true);
+  });
+  document.querySelectorAll('.hero-mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.classList.contains('active')) return;
+      heroMode = btn.dataset.heroMode;
+      document.querySelectorAll('.hero-mode-btn').forEach(b => {
+        const on = b === btn;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      updateHeroPreview(true);
+    });
   });
 
   // Tabbed Figure Switchers (with smooth crossfade)

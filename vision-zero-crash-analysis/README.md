@@ -13,6 +13,7 @@ The analysis centers on **KSI crashes**, those in which someone was **k**illed o
 - **▶ [Launch the 3D extruded crash map](https://lincoln-crash-map-2025.pages.dev/3d.html)** *(MapLibre GL JS + Deck.gl; or download [`figures/3d.html`](./figures/3d.html))*
 - **▶ [Read the full project report (PDF)](https://lincoln-crash-map-2025.pages.dev/Connecting_the_Dots_Report.pdf)** *(also included at [`figures/Connecting_the_Dots_Report.pdf`](./figures/Connecting_the_Dots_Report.pdf))*
 - **▶ [View the final presentation slides (PDF)](https://lincoln-crash-map-2025.pages.dev/Connecting_the_Dots_Presentation.pdf)** *(also included at [`figures/Connecting_the_Dots_Presentation.pdf`](./figures/Connecting_the_Dots_Presentation.pdf))*
+- **▶ [Read Lincoln's Vision Zero Action Plan (PDF)](https://lincoln-crash-map-2025.pages.dev/Safe_Streets_Lincoln_Vision_Zero_Action_Plan.pdf)** *(baseline 2014–2023 plan, also at [`figures/Safe_Streets_Lincoln_Vision_Zero_Action_Plan.pdf`](./figures/Safe_Streets_Lincoln_Vision_Zero_Action_Plan.pdf))*
 
 ---
 
@@ -104,7 +105,8 @@ vision-zero-crash-analysis/
 │   ├── index.html                               # Project overview site
 │   ├── crash_map.html                           # Full-screen 2D interactive crash map
 │   ├── 3d.html                                  # Companion 3D extruded crash map (MapLibre + Deck.gl)
-│   ├── Connecting_the_Dots_Report.pdf           # Final written project report
-│   └── Connecting_the_Dots_Presentation.pdf     # Final presentation slides
+│   ├── Connecting_the_Dots_Report.pdf                       # Final written project report
+│   ├── Connecting_the_Dots_Presentation.pdf                 # Final presentation slides
+│   └── Safe_Streets_Lincoln_Vision_Zero_Action_Plan.pdf     # City of Lincoln 2014–2023 Action Plan
 └── DATA_DICTIONARY.md                           # The 25 fields used, code lists, and City staff guidance
 ```

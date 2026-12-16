@@ -788,10 +788,18 @@
 
       <div class="card" style="font-size:11.5px;color:var(--text-2);display:flex;flex-direction:column;gap:8px">
         <div class="card-title">Data &amp; 3D View Notes</div>
-        <p style="margin:0"><b>Data:</b> City of Lincoln crash records for Jan 1 – Dec 31, __YEAR__: __N_TOTAL__ total crashes (__N_MAPPED__ mapped; __N_DROPPED__ lack valid coordinates). Every count measures <i>crashes</i>, not people.</p>
-        <p style="margin:0"><b>3D Extrusions:</b> Bar height shows filtered crash frequency at each intersection/segment (`LOCKEY`), colored by highest crash severity at that site. 3D buildings render from free OpenFreeMap OpenStreetMap vector tiles.</p>
+        <p style="margin:0"><b>Data:</b> Lincoln Transportation and Utilities (LTU) crash records for Jan 1 – Dec 31, __YEAR__: __N_TOTAL__ total crashes (__N_MAPPED__ mapped across 2,992 distinct locations; __N_DROPPED__ lack valid coordinates). Every count measures <i>crashes</i>, not people, and injury counts should be treated as near-final.</p>
+        <p style="margin:0"><b>3D Extrusions &amp; KSI Beacons:</b> Bar height shows filtered crash frequency at each intersection or midblock segment (<code>LOCKEY</code>), colored by worst severity at that site. Floating beacons highlight all 101 mapped KSI crashes (17 fatal, 84 serious; 102 KSI citywide), and 3D buildings render from free OpenFreeMap vector tiles.</p>
+        <p style="margin:0"><b>Navigation:</b> Drag to pan, scroll to zoom, and right-drag (or Ctrl+drag) to tilt and rotate. Use <b>3D Style</b> in the top bar to adjust bar height, width, and minimum crash threshold.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px solid var(--border);font-size:11px;font-weight:600">
+          <a href="index.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Overview</a>
+          <a href="crash_map.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">2D Map</a>
+          <a href="Connecting_the_Dots_Report.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Report (PDF) ↗</a>
+          <a href="Connecting_the_Dots_Presentation.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Slides (PDF) ↗</a>
+          <a href="Safe_Streets_Lincoln_Vision_Zero_Action_Plan.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Action Plan (PDF) ↗</a>
+        </div>
         <p style="margin:0;padding-top:6px;border-top:1px solid var(--border);color:var(--text-3)">
-          Prepared by <b>Cooper Malone, Linda Ngo, and Sophia Thompson</b> · MATH 435, University of Nebraska–Lincoln. Generated __GENERATED__.<br>
+          Prepared by <b>Cooper Malone, Linda Ngo, and Sophia Thompson</b> · MATH 435, University of Nebraska–Lincoln. Updated __GENERATED__.<br>
           Shortcuts: <span class="kbd">/</span> Search · <span class="kbd">T</span> Theme · <span class="kbd">R</span> Reset view · <span class="kbd">[</span> Sidebar · <span class="kbd">Esc</span> Close
         </p>
       </div>
