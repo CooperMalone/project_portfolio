@@ -53,7 +53,7 @@ def main():
     # Pull total/dropped/generated metadata directly from the 2D About text if present
     m_tot = re.search(r"([0-9,]+) total crashes", src)
     n_total = int(m_tot.group(1).replace(",", "")) if m_tot else 6776
-    m_gen = re.search(r"Generated ([^.<]+)\.", src)
+    m_gen = re.search(r"(?:Updated|Generated) ([^.<]+)\.", src)
     generated = m_gen.group(1).strip() if m_gen else "2026"
 
     values.update(

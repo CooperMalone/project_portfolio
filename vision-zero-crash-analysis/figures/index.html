@@ -212,11 +212,6 @@
     border-color: var(--accent-border);
   }
   .deep-chip.is-file:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .deep-chip.is-soon {
-    color: var(--text-3); background: var(--surface-subtle);
-    border-style: dashed; border-color: var(--border-strong); cursor: default;
-  }
-  .deep-chip.is-soon:hover { border-color: var(--border-strong); color: var(--text-3); background: var(--surface-subtle); }
 
   .hero-card {
     position: relative; display: block; border-radius: var(--radius-xl); overflow: hidden;
@@ -652,8 +647,8 @@
 
       <div class="hero-card hero-stagger d6">
         <div class="hero-mode-toggle" role="tablist" aria-label="Hero map preview mode">
-          <button type="button" class="hero-mode-btn active" data-hero-mode="2d" aria-selected="true">2D Map</button>
-          <button type="button" class="hero-mode-btn" data-hero-mode="3d" aria-selected="false">3D Map</button>
+          <button type="button" role="tab" class="hero-mode-btn active" data-hero-mode="2d" aria-selected="true">2D Map</button>
+          <button type="button" role="tab" class="hero-mode-btn" data-hero-mode="3d" aria-selected="false">3D Map</button>
         </div>
         <a id="hero-map-link" class="hero-card-link" href="crash_map.html" title="Open the full-screen interactive 2025 Lincoln 2D crash map">
           <img id="hero-map-img" src="hero_2d_light.png" alt="Interactive 2025 Lincoln 2D crash map preview" />
@@ -738,7 +733,7 @@
 <tr><td>KSI involving a pedestrian <span class="src-ref">Action Plan p. 12</span></td><td class="num">11.0%</td><td class="num"><b>20.6%</b> (21/102)</td><td class="num">0.003</td><td><span class="badge badge-sig">Significant · nearly 2×</span></td></tr>
 <tr><td>KSI involving a motorcyclist <span class="src-ref">Action Plan p. 12</span></td><td class="num">19.0%</td><td class="num"><b>13.7%</b> (14/102)</td><td class="num">0.11</td><td><span class="badge badge-muted">Consistent with Action Plan</span></td></tr>
 <tr><td>KSI involving a bicyclist <span class="src-ref">Action Plan p. 12</span></td><td class="num">6.0%</td><td class="num"><b>4.9%</b> (5/102)</td><td class="num">0.42</td><td><span class="badge badge-muted">Consistent with Action Plan</span></td></tr>
-<tr><td>KSI with a male road user (known gender) <span class="src-ref">Action Plan p. 13</span></td><td class="num">60.4%</td><td class="num"><b>72.3%</b> (68/94)</td><td class="num">0.01</td><td><span class="badge badge-warn">Higher · borderline</span></td></tr>
+<tr><td>KSI with a male road user (known gender) <span class="src-ref">Action Plan p. 13</span></td><td class="num">60.4%</td><td class="num"><b>72.3%</b> (68/94)</td><td class="num">0.011</td><td><span class="badge badge-warn">Higher · borderline</span></td></tr>
 <tr><td>Intersection KSI at a signalized intersection <span class="src-ref">Action Plan p. 15</span></td><td class="num">55.5%</td><td class="num"><b>49.2%</b> (31/63)</td><td class="num">0.19</td><td><span class="badge badge-muted">Consistent with Action Plan</span></td></tr>
 <tr><td>KSI crashes per year <span class="src-ref">Action Plan p. 5</span></td><td class="num">130.5 / yr</td><td class="num"><b>102</b></td><td class="num">0.006</td><td><span class="badge badge-good">Significant drop</span></td></tr>
             </tbody>
@@ -1160,7 +1155,7 @@
         <button class="fig-tab" data-img="map_heatmap.png" data-cap="All Crashes (Heat Map) layer highlighting spatial density cores in Downtown Lincoln and along O Street, 27th Street, Cornhusker Highway, Superior Street, and Nebraska Parkway." type="button">1. Heat Map</button>
         <button class="fig-tab" data-img="map_ksi.png" data-cap="KSI Crashes layer plotting all 101 mappable severe crashes (all 17 fatal crashes in dark red and 84 serious-injury crashes in orange; 1 serious-injury crash lacks coordinates)." type="button">2. KSI Crashes</button>
         <button class="fig-tab" data-img="map_top25.png" data-cap="Top 25 Locations layer showing ranked proportional bubbles (#1–#10 labeled directly on map; switchable between Top 10/25/50 and raw count vs. traffic-adjusted Above Expected rankings)." type="button">3. Top 25 Locations</button>
-        <button class="fig-tab" data-img="map_hrn.png" data-cap="High Risk Network layer coloring all 2,992 distinct crash locations by systemic risk tier: High (6–8 pts, 23.5% of sites / 52.0% of KSI), Moderate (3–5), and Low (0–2)." type="button">4. High Risk Network</button>
+        <button class="fig-tab" data-img="map_hrn.png" data-cap="High Risk Network layer coloring all 2,963 mapped crash locations (of 2,992 citywide) by systemic risk tier: High (6–8 pts, 23.5% of sites / 52.0% of KSI), Moderate (3–5), and Low (0–2)." type="button">4. High Risk Network</button>
         <button class="fig-tab" data-img="map_dots.png" data-cap="All Crashes (Dots) layer rendering all 6,611 individual mapped crashes via hardware-accelerated Canvas markers for block-level and driveway inspection." type="button">5. All Crashes (Dots)</button>
         <button class="fig-tab" data-img="3d_map.png" data-cap="Companion 3D Crash Map (MapLibre GL JS + Deck.gl): vertical bar height encodes filtered crash frequency per location, color encodes highest severity, floating KSI beacons sit above severe-crash bars, and 3D Lincoln buildings add urban context." type="button">6. 3D Crash Map</button>
       </div>
@@ -1294,14 +1289,16 @@
     <div>
       <strong style="color:var(--text)">Connecting the Dots · Lincoln Vision Zero 2025 Update</strong><br />
       Updating the <em>Safe Streets Lincoln Vision Zero Action Plan</em> (2014–2023) · Cooper Malone, Linda Ngo, and Sophia Thompson · MATH 435, University of Nebraska–Lincoln.<br />
-      Crash records provided by the City of Lincoln (Jan 1 – Dec 31, 2025). Page generated December 16, 2026.
+      Crash records provided by the City of Lincoln (Jan 1 – Dec 31, 2025). Page generated December 18, 2026.
     </div>
     <div class="foot-links">
-      <a href="crash_map.html">Interactive Map</a>
+      <a href="crash_map.html">2D Map</a>
+      <a href="3d.html">3D Map</a>
       <a href="#findings">Action Plan vs. 2025</a>
       <a href="#hotspots">Hotspots</a>
       <a href="#conditions">Conditions</a>
       <a href="#drivers">Drivers</a>
+      <a href="#map-layers">Map Layers</a>
       <a href="#implications">Implications</a>
       <a href="#methods">Data &amp; Methods</a>
       <a href="https://github.com/CooperMalone/project_portfolio/tree/main/vision-zero-crash-analysis" target="_blank" rel="noopener">GitHub Portfolio ↗</a>
@@ -1369,7 +1366,10 @@
       heroImg.alt = meta.alt;
       const done = () => heroImg.classList.remove('switching');
       if (heroImg.complete) done();
-      else heroImg.addEventListener('load', done, { once: true });
+      else {
+        heroImg.addEventListener('load', done, { once: true });
+        heroImg.addEventListener('error', done, { once: true });
+      }
     }, 100);
   }
   ['hero_2d_light.png', 'hero_2d_dark.png', 'hero_3d_light.png', 'hero_3d_dark.png'].forEach(src => {
@@ -1421,7 +1421,10 @@
         img.alt = btn.textContent.trim();
         const show = () => img.classList.remove('switching');
         if (img.complete) show();
-        else img.addEventListener('load', show, { once: true });
+        else {
+          img.addEventListener('load', show, { once: true });
+          img.addEventListener('error', show, { once: true });
+        }
       }, 130);
     });
   });
@@ -1499,20 +1502,31 @@
   // Scroll progress bar, active navbar section highlighting & back-to-top button
   const barEl = $('scroll-bar');
   const backTop = $('back-top');
-  const navLinks = [...document.querySelectorAll('.nav-link')];
-  const sectionIds = [...new Set(navLinks.map(a => a.getAttribute('href')))];
-  const sections = sectionIds.map(href => document.querySelector(href)).filter(Boolean);
+  const navGroups = [...document.querySelectorAll('.nav-links, .mobile-nav')].map(nav => {
+    const links = [...nav.querySelectorAll('.nav-link')];
+    const items = links
+      .map(a => ({ href: a.getAttribute('href'), sec: document.querySelector(a.getAttribute('href')) }))
+      .filter(item => item.sec);
+    return { links, items };
+  });
   function onScroll() {
     const doc = document.documentElement;
     const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
     barEl.style.width = `${Math.min(100, (window.scrollY / maxScroll) * 100).toFixed(2)}%`;
     backTop.classList.toggle('show', window.scrollY > 520);
-    let current = '';
     const offset = window.scrollY + 130;
-    for (const sec of sections) {
-      if (sec.offsetTop <= offset) current = '#' + sec.id;
-    }
-    navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === current));
+    const atBottom = window.scrollY + window.innerHeight >= doc.scrollHeight - 2;
+    navGroups.forEach(({ links, items }) => {
+      const sorted = items
+        .map(item => ({ href: item.href, top: item.sec.getBoundingClientRect().top + window.scrollY }))
+        .sort((a, b) => a.top - b.top);
+      let current = '';
+      for (const { href, top } of sorted) {
+        if (top <= offset) current = href;
+      }
+      if (atBottom && sorted.length) current = sorted[sorted.length - 1].href;
+      links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === current));
+    });
   }
   backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }));
   window.addEventListener('scroll', onScroll, { passive: true });

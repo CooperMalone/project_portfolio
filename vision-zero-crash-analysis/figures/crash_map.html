@@ -677,7 +677,7 @@
     }
     #toolbar::-webkit-scrollbar { display: none; }
     #search-wrap { order: 1; flex: none; max-width: none; width: 100%; }
-    body:not(.sb-collapsed) #top-bar { opacity: 0; pointer-events: none; }
+    body:not(.sb-collapsed) #top-bar { opacity: 0; pointer-events: none; visibility: hidden; }
     #legend-box { display: none; }
     .popover { top: 58px; right: 10px; max-width: calc(100vw - 20px); }
   }
@@ -933,11 +933,11 @@
         <div class="card-title">Data &amp; Methodology</div>
         <p style="margin:0"><b>Data:</b> Lincoln Transportation and Utilities (LTU) crash records for Jan 1 – Dec 31, 2025: 6,776 total crashes across 2,992 distinct locations (<code>LOCKEY</code>s). 6,611 have usable coordinates and are mapped; 165 count in citywide totals but lack mappable coordinates. Injury counts should be treated as near-final.</p>
         <p style="margin:0"><b>KSI Crashes:</b> Crashes with at least one fatality (17 fatal crashes, 18 killed) or suspected serious injury (84 mapped serious-injury crashes; 102 KSI citywide, 93 seriously injured). Every count on this map measures <i>crashes</i>, not people.</p>
-        <p style="margin:0"><b>Filters &amp; Models:</b> Filters update the heat map, individual dots, KSI markers, analytics charts, and Top 25 by crash count. The High Risk Network layer and Empirical Bayes excess ranking describe full-year 2025 risk.</p>
+        <p style="margin:0"><b>Filters &amp; Models:</b> Filters update the heat map, individual dots, KSI markers, analytics charts, and Top 10/25/50 by crash count. The High Risk Network layer follows the HRN Tier filter while its scores reflect full-year 2025 systemic risk; Empirical Bayes excess ranking describes full-year 2025 risk.</p>
         <p style="margin:0"><b>Traffic (ADT):</b> For intersections, ADT is the total vehicles entering per day from all approaches combined (confirmed by City staff). The 406 intersections with default placeholder values &le; 2,500 vehicles/day are excluded from excess-crash modeling, leaving 925 rated intersections.</p>
         <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px solid var(--border);font-size:11px;font-weight:600">
-          <a href="index.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Overview</a>
-          <a href="3d.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">3D Map</a>
+          <a id="about-overview-link" href="index.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Overview</a>
+          <a id="about-3d-link" href="3d.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">3D Map</a>
           <a href="Connecting_the_Dots_Report.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Report (PDF) ↗</a>
           <a href="Connecting_the_Dots_Presentation.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Slides (PDF) ↗</a>
           <a href="Safe_Streets_Lincoln_Vision_Zero_Action_Plan.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Action Plan (PDF) ↗</a>
@@ -1038,7 +1038,7 @@
     </label>
     <div class="layer-sub" id="top-controls" style="display:none">
       <div class="range-row"><label>Size</label><input id="top-scale" type="range" min="50" max="300" step="10" value="100" /><span id="top-scale-v">100%</span></div>
-      <div class="range-row"><label>Opacity</label><input id="top-op" type="range" min="15" max="90" step="5" value="48" /><span id="top-op-v">48%</span></div>
+      <div class="range-row"><label>Opacity</label><input id="top-op" type="range" min="15" max="90" step="5" value="50" /><span id="top-op-v">50%</span></div>
     </div>
   </div>
 
@@ -1214,7 +1214,7 @@
       attribution: CARTO_ATTR, subdomains: 'abcd', maxZoom: 19
     }),
     esri_gray: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Tiles &copy; Esri', maxZoom: 16
+      attribution: 'Tiles &copy; Esri', maxNativeZoom: 16, maxZoom: 19
     }),
     satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       attribution: 'Tiles &copy; Esri', maxZoom: 19
@@ -1244,8 +1244,8 @@
     applyBasemap();
     refreshKsiStyles();
     if (map.hasLayer(hrnLayer)) buildHrnLayer();
-    if (map.hasLayer(topLayer)) drawTopLocations(lastFiltered);
-    if (map.hasLayer(dotsLayer)) rebuildDotsLayer();
+    drawTopLocations(lastFiltered);
+    if (map.hasLayer(dotsLayer)) rebuildDotsLayer(); else dotsDirty = true;
     updateLegend();
     try { localStorage.setItem('lincoln_crash_theme', theme); } catch (_) {}
     syncHash();
@@ -1335,11 +1335,17 @@
     });
   }
 
-  // Build HRN Layer dynamically on Canvas
+  // Build HRN Layer dynamically on Canvas (synced with High Risk Network Tier filter)
+  let lastHrnKey = '';
   function buildHrnLayer() {
-    hrnLayer.clearLayers();
-    const visibleTiers = new Set([...document.querySelectorAll('.hrn-vis:checked')].map(el => +el.value));
+    const visibleTiers = (G.hrn && G.hrn.boxes)
+      ? new Set(G.hrn.boxes.filter(b => b.checked).map(b => +b.value))
+      : new Set([...document.querySelectorAll('.hrn-vis:checked')].map(el => +el.value));
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const hrnKey = `${isDark ? 'd' : 'l'}:${[...visibleTiers].filter(t => t <= 2).sort().join(',')}`;
+    if (hrnKey === lastHrnKey && hrnLayer.getLayers().length > 0) return;
+    hrnLayer.clearLayers();
+    lastHrnKey = visibleTiers.size ? hrnKey : '';
     const styles = isDark
       ? { 2: { fill: '#a855f7', stroke: '#e9d5ff' }, 1: { fill: '#7e22ce', stroke: '#c084fc' }, 0: { fill: '#3b0764', stroke: '#7e22ce' } }
       : { 2: { fill: '#5b2a86', stroke: '#3b1659' }, 1: { fill: '#9d7cc9', stroke: '#6c4a9e' }, 0: { fill: '#d6cbe6', stroke: '#8e78b3' } };
@@ -1402,7 +1408,7 @@
         <div class="pop-kv"><span class="pop-k">Mode</span><span class="pop-v">${esc(G.mode.options[c[2]])}</span></div>
         <div class="pop-kv"><span class="pop-k">Weather</span><span class="pop-v">${esc(G.weather.options[c[11]])}</span></div>
         <div class="pop-kv"><span class="pop-k">Lighting</span><span class="pop-v">${esc(G.light.options[c[8]])}</span></div>
-        <div class="pop-kv"><span class="pop-k">HRN Tier</span><span class="pop-v">${TIERS[c[10]]} risk</span></div>
+        <div class="pop-kv"><span class="pop-k">HRN Tier</span><span class="pop-v">${c[10] === 3 ? 'Unscored / Alley' : `${TIERS[c[10]]} risk`}</span></div>
       </div>
       <div class="pop-actions">
         ${svLink(c[0], c[1])}
@@ -1592,7 +1598,8 @@
     activeQuarter = btn.dataset.qtr;
     customRange = null;
     $('month').value = '';
-    $('week').disabled = $('day').disabled = true;
+    $('week').length = 0; $('week').add(new Option('All weeks', '')); $('week').disabled = true;
+    $('day').length = 0; $('day').add(new Option('All days', '')); $('day').disabled = true;
     document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
     syncDateInputs();
     clearPresetHighlight();
@@ -1656,8 +1663,10 @@
       customRange = a <= b ? [a, b] : [b, a];
     }
     activeQuarter = '';
-    $('month').value = ''; $('week').disabled = $('day').disabled = true;
-    document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.qtr === ''));
+    $('month').value = '';
+    $('week').length = 0; $('week').add(new Option('All weeks', '')); $('week').disabled = true;
+    $('day').length = 0; $('day').add(new Option('All days', '')); $('day').disabled = true;
+    document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', !customRange && b.dataset.qtr === ''));
     clearPresetHighlight();
     apply();
   }
@@ -1722,9 +1731,20 @@
     $('top-pill-lbl').textContent = `Top ${topN}`;
     $('top-toggle-title').textContent = `Show Top ${topN} Bubbles on Map`;
     $('lyr-top-lbl').textContent = `Top ${topN} Crash Locations`;
-    drawTopLocations(lastFiltered);
+    if (!restoringState) drawTopLocations(lastFiltered);
     updateLegend();
     syncHash();
+  }
+
+  function flyAndOpenPopup(lat, lon, targetZoom, openFn) {
+    if (window.innerWidth <= 860) toggleSidebar(true);
+    const z = Math.max(map.getZoom(), targetZoom);
+    if (map.distance(map.getCenter(), [lat, lon]) < 2 && map.getZoom() >= targetZoom) {
+      openFn();
+    } else {
+      map.once('moveend', openFn);
+      map.flyTo([lat, lon], z, { duration: 0.7 });
+    }
   }
 
   function drawTopLocations(pts) {
@@ -1841,8 +1861,7 @@
       circle.on('mouseout', () => highlight(false));
       row.addEventListener('click', () => {
         if (!map.hasLayer(topLayer)) setLayerVisible('top', true);
-        map.flyTo([p[1], p[2]], Math.max(map.getZoom(), 15), { duration: 0.7 });
-        circle.openPopup();
+        flyAndOpenPopup(p[1], p[2], 15, () => circle.openPopup());
       });
     });
   }
@@ -1974,22 +1993,28 @@
       </div>`).join('');
 
     const maxTm = Math.max(1, ...tmCnt);
-    $('chart-time').innerHTML = G.time.options.map((lbl, i) => `
-      <div class="hbar-item" data-time="${i}" title="Click to isolate ${esc(lbl)}">
+    const timeChecked = G.time.boxes.filter(b => b.checked).length;
+    $('chart-time').innerHTML = G.time.options.map((lbl, i) => {
+      const isIso = timeChecked === 1 && G.time.boxes[i].checked;
+      return `<div class="hbar-item${isIso ? ' active' : ''}" data-time="${i}" title="Click to isolate ${esc(lbl)}">
         <div class="hbar-head">
           <span style="font-weight:600">${esc(lbl)}</span>
           <span style="color:var(--text-3);font-variant-numeric:tabular-nums"><b>${tmCnt[i].toLocaleString()}</b>${tmKsi[i] ? ` · <span style="color:var(--serious)">${tmKsi[i]} KSI</span>` : ''}</span>
         </div>
         <div class="hbar-track"><div class="hbar-fill" style="width:${Math.round((tmCnt[i] / maxTm) * 100)}%"></div></div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
 
     const hrnColors = ['var(--hrn-low-edge)', 'var(--hrn-mod)', 'var(--hrn-high)', '#94a3b8'];
     const totalPts = Math.max(1, pts.length);
+    const hrnChecked = G.hrn.boxes.filter(b => b.checked).length;
     $('chart-hrn').innerHTML = [2, 1, 0, 3].map(i => {
       const pct = Math.round((hrnCnt[i] / totalPts) * 100);
-      return `<div class="hbar-item" data-hrn="${i}" title="Click to isolate ${TIERS[i]} risk">
+      const lbl = i === 3 ? 'Unscored / Alley' : `${TIERS[i]} risk`;
+      const isIso = hrnChecked === 1 && G.hrn.boxes[i].checked;
+      return `<div class="hbar-item${isIso ? ' active' : ''}" data-hrn="${i}" title="Click to isolate ${lbl}">
         <div class="hbar-head">
-          <span style="font-weight:600">${TIERS[i]} risk</span>
+          <span style="font-weight:600">${lbl}</span>
           <span style="color:var(--text-3);font-variant-numeric:tabular-nums"><b>${hrnCnt[i].toLocaleString()}</b> (${pct}%)${hrnKsi[i] ? ` · <span style="color:var(--serious)">${hrnKsi[i]} KSI</span>` : ''}</span>
         </div>
         <div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;background:${hrnColors[i]}"></div></div>
@@ -2142,6 +2167,11 @@
     // Update Dots (lazy if hidden)
     if (map.hasLayer(dotsLayer)) rebuildDotsLayer(); else dotsDirty = true;
 
+    // Sync HRN layer tier checkboxes & rebuild HRN overlay when visible
+    const hrnSet = sets.get(G.hrn);
+    document.querySelectorAll('.hrn-vis').forEach(el => { el.checked = hrnSet.has(+el.value); });
+    if (map.hasLayer(hrnLayer)) buildHrnLayer();
+
     // Update Top N, Analytics, Legend
     drawTopLocations(pts);
     renderAnalytics(pts, ptsIdx, preStreetPts);
@@ -2181,6 +2211,9 @@
 
     $('badge-filters').textContent = pills.length ? String(pills.length) : '';
     $('reset-all').disabled = pills.length === 0;
+    if (pills.length === 0) {
+      document.querySelectorAll('#presets .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === 'all'));
+    }
     syncHash();
   }
 
@@ -2194,12 +2227,12 @@
     q = q.trim().toLowerCase();
     if (!q) return [];
     const words = q.split(/[\s&,]+/).filter(Boolean);
+    if (!words.length) return [];
     const exact = [], prefix = [], substr = [];
     for (const p of SEARCH_PLACES) {
       if (p.lower === q) { exact.push(p); continue; }
       if (words.every(w => p.tokens.some(t => t.startsWith(w)))) {
-        prefix.push(p);
-        if (prefix.length >= 16) break;
+        if (prefix.length < 16) prefix.push(p);
       } else if (substr.length < 8 && words.every(w => p.lower.includes(w))) {
         substr.push(p);
       }
@@ -2232,8 +2265,7 @@
     if (!p) return;
     searchInput.value = p.name;
     searchRes.classList.remove('open');
-    map.flyTo([p.lat, p.lon], 16, { duration: 0.75 });
-    openLocationPopup(p);
+    flyAndOpenPopup(p.lat, p.lon, 16, () => openLocationPopup(p));
   }
 
   searchInput.addEventListener('input', renderSearchDropdown);
@@ -2286,11 +2318,11 @@
       $('top-layer-toggle').checked = on;
       $('top-controls').style.display = on ? 'flex' : 'none';
     } else if (name === 'hrn') {
-      if (on) { buildHrnLayer(); hrnLayer.addTo(map); } else map.removeLayer(hrnLayer);
+      if (on) { hrnLayer.addTo(map); if (!restoringState) buildHrnLayer(); } else map.removeLayer(hrnLayer);
       $('lyr-hrn').checked = on;
       $('hrn-sub').style.display = on ? 'flex' : 'none';
     } else if (name === 'dots') {
-      if (on) { dotsLayer.addTo(map); if (dotsDirty) rebuildDotsLayer(); } else map.removeLayer(dotsLayer);
+      if (on) { dotsLayer.addTo(map); if (!restoringState && dotsDirty) rebuildDotsLayer(); } else map.removeLayer(dotsLayer);
       $('lyr-dots').checked = on;
     }
     const pill = document.querySelector(`#layer-bar .lyr-pill[data-lyr="${name}"]`);
@@ -2315,7 +2347,18 @@
   $('top-layer-toggle').addEventListener('change', e => setLayerVisible('top', e.target.checked));
   $('lyr-hrn').addEventListener('change', e => setLayerVisible('hrn', e.target.checked));
   $('lyr-dots').addEventListener('change', e => setLayerVisible('dots', e.target.checked));
-  document.querySelectorAll('.hrn-vis').forEach(el => el.addEventListener('change', () => { if (map.hasLayer(hrnLayer)) buildHrnLayer(); }));
+  document.querySelectorAll('.hrn-vis').forEach(el => el.addEventListener('change', () => {
+    const tier = +el.value;
+    if (G.hrn && G.hrn.boxes && G.hrn.boxes[tier]) {
+      G.hrn.boxes[tier].checked = el.checked;
+      const anyVisible = [0, 1, 2].some(t => G.hrn.boxes[t] && G.hrn.boxes[t].checked);
+      if (!anyVisible && G.hrn.boxes[3]) G.hrn.boxes[3].checked = false;
+      clearPresetHighlight();
+      apply();
+    } else if (map.hasLayer(hrnLayer)) {
+      buildHrnLayer();
+    }
+  }));
 
   // Heat sliders: Intensity scales both sensitivity (max) and minOpacity
   function updateHeatOptions(count) {
@@ -2362,7 +2405,19 @@
       }
     }
     if (map.hasLayer(hrnLayer)) {
-      rows.push(`<div style="margin-top:2px"><div style="color:var(--text-2);margin-bottom:3px">High Risk Network</div><div style="display:flex;gap:8px;font-size:11px"><span><span class="tier-dot" style="background:var(--hrn-high)"></span> High</span><span><span class="tier-dot" style="background:var(--hrn-mod)"></span> Mod</span><span><span class="tier-dot" style="background:var(--hrn-low);border:1px solid var(--hrn-low-edge)"></span> Low</span></div></div>`);
+      const hrnItems = [
+        [2, 'High', 'background:var(--hrn-high)'],
+        [1, 'Mod', 'background:var(--hrn-mod)'],
+        [0, 'Low', 'background:var(--hrn-low);border:1px solid var(--hrn-low-edge)']
+      ];
+      const anyOn = hrnItems.some(([t]) => G.hrn && G.hrn.boxes && G.hrn.boxes[t]?.checked);
+      const chips = anyOn
+        ? hrnItems.map(([t, lbl, st]) => {
+            const on = !G.hrn || !G.hrn.boxes || G.hrn.boxes[t]?.checked;
+            return `<span style="${on ? '' : 'opacity:.35;text-decoration:line-through'}"><span class="tier-dot" style="${st}"></span> ${lbl}</span>`;
+          }).join('')
+        : '<span style="color:var(--text-3)">No tiers selected</span>';
+      rows.push(`<div style="margin-top:2px"><div style="color:var(--text-2);margin-bottom:3px">High Risk Network</div><div style="display:flex;gap:8px;font-size:11px">${chips}</div></div>`);
     }
     if (map.hasLayer(dotsLayer)) {
       rows.push(`<div class="leg-row"><span style="width:9px;height:9px;border-radius:50%;background:var(--green);border:1px solid #fff;margin:0 2px"></span>Single crash dot</div>`);
@@ -2415,9 +2470,12 @@
     map.closePopup();
     userMovedView = false;
     restoringState = true;
+    let finished = false;
+    const finish = () => { if (finished) return; finished = true; restoringState = false; syncHash(); };
+    map.once('moveend', finish);
+    setTimeout(finish, 1200);
     const padLeft = document.body.classList.contains('sb-collapsed') || window.innerWidth <= 860 ? 20 : 390;
     map.flyToBounds(HOME, { paddingTopLeft: [padLeft, 48], paddingBottomRight: [30, 30], duration: 0.7 });
-    setTimeout(() => { restoringState = false; syncHash(); }, 800);
   }
   $('btn-home').addEventListener('click', () => { resetView(); toast('View reset to Lincoln'); });
 
@@ -2430,6 +2488,8 @@
     if (topN !== 25) p.set('top', String(topN));
     const bsize = +$('top-scale').value;
     if (bsize !== 100) p.set('bsize', String(bsize));
+    const bop = +$('top-op').value;
+    if (bop !== 50) p.set('bop', String(bop));
 
     const onLayers = [];
     if (map.hasLayer(heatLayer)) onLayers.push('heat');
@@ -2468,8 +2528,14 @@
     const qs = p.toString();
     const nextUrl = qs ? `#${qs}` : (window.location.pathname + window.location.search);
     try { window.history.replaceState(null, '', nextUrl); } catch (_) {}
+    const p3d = new URLSearchParams(p);
+    if (theme !== 'dark') p3d.set('theme', 'light');
+    const qs3d = p3d.toString();
+    const href3d = qs3d ? `3d.html#${qs3d}` : '3d.html';
     const b3d = $('btn-3d');
-    if (b3d) b3d.setAttribute('href', qs ? `3d.html#${qs}` : '3d.html');
+    if (b3d) b3d.setAttribute('href', href3d);
+    const about3d = $('about-3d-link');
+    if (about3d) about3d.setAttribute('href', href3d);
   }
 
   function restoreFromHash() {
@@ -2490,9 +2556,14 @@
     else applyBasemap();
 
     if (p.has('from') || p.has('to')) {
-      $('date-from').value = p.get('from') || `${YEAR}-01-01`;
-      $('date-to').value = p.get('to') || `${YEAR}-12-31`;
-      customRange = [$('date-from').value, $('date-to').value];
+      const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+      const rawF = p.get('from'), rawT = p.get('to');
+      const f = rawF && isoRe.test(rawF) ? rawF : `${YEAR}-01-01`;
+      const t = rawT && isoRe.test(rawT) ? rawT : `${YEAR}-12-31`;
+      customRange = f <= t ? [f, t] : [t, f];
+      $('date-from').value = customRange[0];
+      $('date-to').value = customRange[1];
+      document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.remove('active'));
     } else if (p.has('qtr') && ['1','2','3','4'].includes(p.get('qtr'))) {
       activeQuarter = p.get('qtr');
       document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.qtr === activeQuarter));
@@ -2560,6 +2631,11 @@
       $('top-scale').value = bs;
       $('top-scale-v').textContent = `${bs}%`;
     }
+    const bo = +p.get('bop');
+    if (bo >= 15 && bo <= 90) {
+      $('top-op').value = bo;
+      $('top-op-v').textContent = `${bo}%`;
+    }
 
     if (p.has('layers')) {
       const set = new Set(p.get('layers').split(',').filter(Boolean));
@@ -2621,12 +2697,13 @@
       ];
       rows.push(vals.join(','));
     }
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(blob);
+    a.href = url;
     a.download = `lincoln_crashes_${YEAR}_filtered_${lastFiltered.length}.csv`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast(`Exported ${lastFiltered.length.toLocaleString()} crashes to CSV`);
   });
 
@@ -2669,7 +2746,8 @@
 
   // Keyboard shortcuts
   document.addEventListener('keydown', e => {
-    const inField = e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA';
+    const inField = (e.target.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(e.target.type))
+      || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA';
     if (e.key === 'Escape') {
       map.closePopup();
       closePopovers();
@@ -2677,7 +2755,7 @@
       if (inField) e.target.blur();
       return;
     }
-    if (inField) return;
+    if (inField || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === '/') { e.preventDefault(); searchInput.focus(); searchInput.select(); }
     else if (e.key === 't' || e.key === 'T') { $('btn-theme').click(); }
     else if (e.key === 'r' || e.key === 'R') { resetView(); toast('View reset to Lincoln'); }
@@ -2685,7 +2763,11 @@
   });
 
   // ==================== INITIAL RENDER ====================
-  if (window.location.protocol !== 'file:') $('btn-overview').setAttribute('href', './');
+  if (window.location.protocol !== 'file:') {
+    $('btn-overview').setAttribute('href', './');
+    const aboutOv = $('about-overview-link');
+    if (aboutOv) aboutOv.setAttribute('href', './');
+  }
   restoringState = true;
   if (window.innerWidth <= 860) toggleSidebar(true);
   setTheme(savedTheme === 'dark' ? 'dark' : 'light', true);

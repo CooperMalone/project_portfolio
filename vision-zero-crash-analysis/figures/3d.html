@@ -108,7 +108,14 @@
     box-shadow: var(--shadow-lg) !important; padding: 0 !important;
     font-family: var(--font) !important; font-size: 12.5px !important; line-height: 1.45 !important;
   }
-  .maplibregl-popup-tip { border-top-color: var(--surface-solid) !important; border-bottom-color: var(--surface-solid) !important; }
+  .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: var(--surface-solid) !important; }
+  .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: var(--surface-solid) !important; }
+  .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--surface-solid) !important; }
+  .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--surface-solid) !important; }
   .maplibregl-popup-close-button {
     color: var(--text-3) !important; top: 4px !important; right: 4px !important;
     font-size: 22px !important; width: 34px; height: 34px; border-radius: 8px;
@@ -586,7 +593,7 @@
     }
     #toolbar::-webkit-scrollbar { display: none; }
     #search-wrap { order: 1; flex: none; max-width: none; width: 100%; }
-    body:not(.sb-collapsed) #top-bar { opacity: 0; pointer-events: none; }
+    body:not(.sb-collapsed) #top-bar { opacity: 0; pointer-events: none; visibility: hidden; }
     #legend-box { display: none; }
     .popover { top: 58px; right: 10px; max-width: calc(100vw - 20px); }
   }
@@ -788,18 +795,18 @@
 
       <div class="card" style="font-size:11.5px;color:var(--text-2);display:flex;flex-direction:column;gap:8px">
         <div class="card-title">Data &amp; 3D View Notes</div>
-        <p style="margin:0"><b>Data:</b> Lincoln Transportation and Utilities (LTU) crash records for Jan 1 – Dec 31, 2025: 6,776 total crashes (6,611 mapped across 2,992 distinct locations; 165 lack valid coordinates). Every count measures <i>crashes</i>, not people, and injury counts should be treated as near-final.</p>
+        <p style="margin:0"><b>Data:</b> Lincoln Transportation and Utilities (LTU) crash records for Jan 1 – Dec 31, 2025: 6,776 total crashes across 2,992 distinct locations (<code>LOCKEY</code>s); 6,611 are mapped and 165 lack valid coordinates. Every count measures <i>crashes</i>, not people, and injury counts should be treated as near-final.</p>
         <p style="margin:0"><b>3D Extrusions &amp; KSI Beacons:</b> Bar height shows filtered crash frequency at each intersection or midblock segment (<code>LOCKEY</code>), colored by worst severity at that site. Floating beacons highlight all 101 mapped KSI crashes (17 fatal, 84 serious; 102 KSI citywide), and 3D buildings render from free OpenFreeMap vector tiles.</p>
         <p style="margin:0"><b>Navigation:</b> Drag to pan, scroll to zoom, and right-drag (or Ctrl+drag) to tilt and rotate. Use <b>3D Style</b> in the top bar to adjust bar height, width, and minimum crash threshold.</p>
         <div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px solid var(--border);font-size:11px;font-weight:600">
-          <a href="index.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Overview</a>
-          <a href="crash_map.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">2D Map</a>
+          <a id="about-overview-link" href="index.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Overview</a>
+          <a id="about-2d-link" href="crash_map.html" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">2D Map</a>
           <a href="Connecting_the_Dots_Report.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Report (PDF) ↗</a>
           <a href="Connecting_the_Dots_Presentation.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Slides (PDF) ↗</a>
           <a href="Safe_Streets_Lincoln_Vision_Zero_Action_Plan.pdf" target="_blank" rel="noopener" style="color:var(--accent-text);text-decoration:none;background:var(--accent-soft);padding:3px 8px;border-radius:6px">Action Plan (PDF) ↗</a>
         </div>
         <p style="margin:0;padding-top:6px;border-top:1px solid var(--border);color:var(--text-3)">
-          Prepared by <b>Cooper Malone, Linda Ngo, and Sophia Thompson</b> · MATH 435, University of Nebraska–Lincoln. Updated 2026.<br>
+          Prepared by <b>Cooper Malone, Linda Ngo, and Sophia Thompson</b> · MATH 435, University of Nebraska–Lincoln. Updated December 15, 2026.<br>
           Shortcuts: <span class="kbd">/</span> Search · <span class="kbd">T</span> Theme · <span class="kbd">R</span> Reset view · <span class="kbd">[</span> Sidebar · <span class="kbd">Esc</span> Close
         </p>
       </div>
@@ -826,7 +833,7 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
         <span class="lbl">Overview</span>
       </a>
-      <a id="btn-2d" class="tb-btn active" href="crash_map.html" title="Switch back to 2D Leaflet Map with current filters">
+      <a id="btn-2d" class="tb-btn" href="crash_map.html" title="Switch back to 2D Leaflet Map with current filters">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
         <span class="lbl">2D Map</span>
       </a>
@@ -908,7 +915,7 @@
     <p style="margin:0 0 16px;color:var(--text-2);font-size:13.5px">
       Your browser or device couldn't initialize WebGL for the 3D view. All filters and crash layers are available on the 2D interactive map.
     </p>
-    <a class="tb-btn active" href="crash_map.html" style="padding:8px 16px;height:auto">← Open 2D Interactive Map</a>
+    <a id="err-2d-link" class="tb-btn active" href="crash_map.html" style="padding:8px 16px;height:auto">← Open 2D Interactive Map</a>
   </div>
 </div>
 
@@ -1021,7 +1028,13 @@
 
   // ==================== THEME ====================
   let currentTheme = (() => {
-    try { return localStorage.getItem('lincoln_crash_theme') || 'dark'; } catch (_) { return 'dark'; }
+    try {
+      const h = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('theme');
+      if (h === 'light' || h === 'dark') return h;
+      const s = new URLSearchParams(window.location.search.replace(/^\?/, '')).get('theme');
+      if (s === 'light' || s === 'dark') return s;
+      return localStorage.getItem('lincoln_crash_theme') || 'dark';
+    } catch (_) { return 'dark'; }
   })();
   if (currentTheme !== 'light' && currentTheme !== 'dark') currentTheme = 'dark';
 
@@ -1048,6 +1061,26 @@
       antialias: true,
       maxPitch: 70
     });
+
+    const lightingEffect = new deck.LightingEffect({
+      ambientLight: new deck.AmbientLight({ color: [255, 255, 255], intensity: 1.45 }),
+      dirLight1: new deck.DirectionalLight({ color: [255, 246, 236], intensity: 1.5, direction: [-1, -2, -3] }),
+      dirLight2: new deck.DirectionalLight({ color: [185, 215, 255], intensity: 0.75, direction: [2, 1, -2] })
+    });
+
+    overlay = new deck.MapboxOverlay({
+      interleaved: false,
+      effects: [lightingEffect],
+      layers: [],
+      getTooltip: () => null,
+      onClick: info => {
+        if (!info || !info.object) {
+          if (activePopup) { activePopup.remove(); activePopup = null; }
+          tip.style.display = 'none';
+        }
+      }
+    });
+    map.addControl(overlay);
   } catch (err) {
     $('webgl-error').classList.add('show');
     return;
@@ -1059,29 +1092,10 @@
     }
   });
 
-  const lightingEffect = new deck.LightingEffect({
-    ambientLight: new deck.AmbientLight({ color: [255, 255, 255], intensity: 1.45 }),
-    dirLight1: new deck.DirectionalLight({ color: [255, 246, 236], intensity: 1.5, direction: [-1, -2, -3] }),
-    dirLight2: new deck.DirectionalLight({ color: [185, 215, 255], intensity: 0.75, direction: [2, 1, -2] })
-  });
-
-  overlay = new deck.MapboxOverlay({
-    interleaved: false,
-    effects: [lightingEffect],
-    layers: [],
-    getTooltip: () => null,
-    onClick: info => {
-      if (!info || !info.object) {
-        if (activePopup) { activePopup.remove(); activePopup = null; }
-        tip.style.display = 'none';
-      }
-    }
-  });
-  map.addControl(overlay);
-
   ['mousedown', 'touchstart', 'wheel'].forEach(ev => {
     map.getCanvas().addEventListener(ev, () => { if (orbiting) setOrbit(false); }, { passive: true });
   });
+  map.getCanvas().addEventListener('mouseleave', () => { tip.style.display = 'none'; });
 
   function ensure3DBuildings() {
     if (!map || !map.getStyle()) return;
@@ -1167,19 +1181,24 @@
       ? `<div class="pop-kv"><span class="pop-k">Expected (${esc(rate[2])})</span><span class="pop-v">~${rate[0]} / yr</span></div>
          <div class="pop-kv"><span class="pop-k">Above Expected</span><span class="pop-v">${rate[3] >= 0 ? '+' : ''}${rate[3]} (rank #${rate[1]})</span></div>`
       : '';
+    const tierText = sp.score != null ? `${TIERS[sp.tier]} (${sp.score}/8)` : TIERS[sp.tier];
+    const idLabel = sp.isAlley ? 'Alley (LOCKEY #2)' : `LOCKEY #${esc(sp.key)}`;
+    const subtitle = sp.fullYear === false
+      ? `${plural(sp.n, 'crash')} in filtered view · ${sp.ksi} KSI`
+      : `${plural(sp.n, 'crash')} in ${YEAR} · ${sp.ksi} KSI`;
     return `<div class="pop-card">
       <div class="pop-badge loc">${esc(sp.kind)}</div>
       <div class="pop-loc">${esc(sp.name)}</div>
-      <div class="pop-dt">${plural(sp.n, 'crash')} in ${YEAR} · ${sp.ksi} KSI</div>
+      <div class="pop-dt">${subtitle}</div>
       <div class="pop-grid">
-        <div class="pop-kv"><span class="pop-k">HRN Risk Tier</span><span class="pop-v">${TIERS[sp.tier]} (${sp.score}/8)</span></div>
+        <div class="pop-kv"><span class="pop-k">HRN Risk Tier</span><span class="pop-v">${tierText}</span></div>
         <div class="pop-kv"><span class="pop-k">Traffic (ADT)</span><span class="pop-v">${adtStr}</span></div>
         ${expRow}
         ${extraNote ? `<div class="pop-kv full"><span class="pop-k">${esc(extraLabel || 'Note')}</span><span class="pop-v">${extraNote}</span></div>` : ''}
       </div>
       <div class="pop-actions">
         ${svLink(sp.lat, sp.lon)}
-        <span class="pop-case">LOCKEY #${esc(sp.key)}</span>
+        <span class="pop-case">${idLabel}</span>
       </div>
     </div>`;
   }
@@ -1201,7 +1220,7 @@
       </div>
       <div class="pop-actions">
         ${svLink(k[0], k[1])}
-        <span class="pop-case">Ref #${esc(k[15])}</span>
+        <span class="pop-case">Case #${esc(k[15])}</span>
       </div>
     </div>`;
   }
@@ -1320,16 +1339,20 @@
     $('date-to').value = r ? r[1] : '';
   }
 
-  function resetDateOnly() {
+  function resetDateRangeOnly() {
     activeQuarter = '';
-    activeDow = 'all';
-    activeDowDay = -1;
     customRange = null;
     $('month').value = '';
     $('week').length = 0; $('week').add(new Option('All weeks', '')); $('week').disabled = true;
     $('day').length = 0; $('day').add(new Option('All days', '')); $('day').disabled = true;
     $('date-from').value = ''; $('date-to').value = '';
     document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.qtr === ''));
+  }
+
+  function resetDateOnly() {
+    resetDateRangeOnly();
+    activeDow = 'all';
+    activeDowDay = -1;
     document.querySelectorAll('#dow-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.dow === 'all'));
   }
 
@@ -1339,7 +1362,8 @@
     activeQuarter = btn.dataset.qtr;
     customRange = null;
     $('month').value = '';
-    $('week').disabled = $('day').disabled = true;
+    $('week').length = 0; $('week').add(new Option('All weeks', '')); $('week').disabled = true;
+    $('day').length = 0; $('day').add(new Option('All days', '')); $('day').disabled = true;
     document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
     syncDateInputs();
     clearPresetHighlight();
@@ -1395,13 +1419,16 @@
   const onCustomDate = () => {
     const f = $('date-from').value, t = $('date-to').value;
     if (f || t) {
-      customRange = [f || `${YEAR}-01-01`, t || `${YEAR}-12-31`];
+      const a = f || `${YEAR}-01-01`, b = t || `${YEAR}-12-31`;
+      customRange = a <= b ? [a, b] : [b, a];
       activeQuarter = '';
       $('month').value = '';
-      $('week').disabled = $('day').disabled = true;
-      document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.remove('active'));
+      $('week').length = 0; $('week').add(new Option('All weeks', '')); $('week').disabled = true;
+      $('day').length = 0; $('day').add(new Option('All days', '')); $('day').disabled = true;
+      document.querySelectorAll('#qtr-btns .seg-btn').forEach(btn => btn.classList.remove('active'));
     } else {
       customRange = null;
+      document.querySelectorAll('#qtr-btns .seg-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.qtr === ''));
     }
     clearPresetHighlight();
     apply();
@@ -1529,9 +1556,12 @@
         if (info.object) {
           const d = info.object;
           map.flyTo({ center: [d.lon, d.lat], zoom: Math.max(map.getZoom(), 15), pitch: 54, duration: 650 });
+          const isAlley = d.key.startsWith('pt_');
           const sp = SEARCH_BY_KEY[d.key] || {
-            key: d.key, name: d.name, lat: d.lat, lon: d.lon, kind: d.isSeg ? 'road segment' : 'intersection',
-            adt: d.adt, tier: Math.max(0, TIERS.indexOf(d.tier)), score: d.score ?? 0, n: d.crashes, ksi: d.ksi
+            key: d.key, name: d.name, lat: d.lat, lon: d.lon,
+            kind: isAlley ? 'alley' : (d.isSeg ? 'road segment' : 'intersection'),
+            adt: d.adt, tier: Math.max(0, TIERS.indexOf(d.tier)), score: d.score,
+            n: d.crashes, ksi: d.ksi, isAlley, fullYear: false
           };
           showPopup(d.lon, d.lat, locationPopupHtml(sp, 'Current Filter', `<b>${plural(d.crashes, 'crash')}</b>, ${d.ksi} KSI (${d.fatal} Fatal, ${d.serious} Inj.)`));
         }
@@ -1763,22 +1793,28 @@
       </div>`).join('');
 
     const maxTm = Math.max(1, ...tmCnt);
-    $('chart-time').innerHTML = G.time.options.map((lbl, i) => `
-      <div class="hbar-item" data-time="${i}" title="Click to isolate ${esc(lbl)}">
+    const timeChecked = G.time.boxes.filter(b => b.checked).length;
+    $('chart-time').innerHTML = G.time.options.map((lbl, i) => {
+      const isIso = timeChecked === 1 && G.time.boxes[i].checked;
+      return `<div class="hbar-item${isIso ? ' active' : ''}" data-time="${i}" title="Click to isolate ${esc(lbl)}">
         <div class="hbar-head">
           <span style="font-weight:600">${esc(lbl)}</span>
           <span style="color:var(--text-3);font-variant-numeric:tabular-nums"><b>${tmCnt[i].toLocaleString()}</b>${tmKsi[i] ? ` · <span style="color:var(--serious)">${tmKsi[i]} KSI</span>` : ''}</span>
         </div>
         <div class="hbar-track"><div class="hbar-fill" style="width:${Math.round((tmCnt[i] / maxTm) * 100)}%"></div></div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
 
     const hrnColors = ['var(--hrn-low-edge)', 'var(--hrn-mod)', 'var(--hrn-high)', '#94a3b8'];
     const totalPts = Math.max(1, pts.length);
+    const hrnChecked = G.hrn.boxes.filter(b => b.checked).length;
     $('chart-hrn').innerHTML = [2, 1, 0, 3].map(i => {
       const pct = Math.round((hrnCnt[i] / totalPts) * 100);
-      return `<div class="hbar-item" data-hrn="${i}" title="Click to isolate ${TIERS[i]} risk">
+      const lbl = i === 3 ? 'Unscored / Alley' : `${TIERS[i]} risk`;
+      const isIso = hrnChecked === 1 && G.hrn.boxes[i].checked;
+      return `<div class="hbar-item${isIso ? ' active' : ''}" data-hrn="${i}" title="Click to isolate ${lbl}">
         <div class="hbar-head">
-          <span style="font-weight:600">${TIERS[i]} risk</span>
+          <span style="font-weight:600">${lbl}</span>
           <span style="color:var(--text-3);font-variant-numeric:tabular-nums"><b>${hrnCnt[i].toLocaleString()}</b> (${pct}%)${hrnKsi[i] ? ` · <span style="color:var(--serious)">${hrnKsi[i]} KSI</span>` : ''}</span>
         </div>
         <div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;background:${hrnColors[i]}"></div></div>
@@ -1928,7 +1964,7 @@
   function updateActivePills() {
     const pills = [];
     const dateLbl = getDateLabel();
-    if (dateLbl) pills.push({ label: dateLbl, clear: () => { resetDateOnly(); apply(); } });
+    if (dateLbl) pills.push({ label: dateLbl, clear: () => { resetDateRangeOnly(); apply(); } });
     const dowLbl = getDowLabel();
     if (dowLbl) pills.push({ label: dowLbl, clear: () => { activeDow = 'all'; activeDowDay = -1; document.querySelectorAll('#dow-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.dow === 'all')); apply(); } });
     if (activeStreet) pills.push({ label: `Street: ${STREETS[activeStreet]}`, clear: () => { activeStreet = 0; apply(); } });
@@ -1945,6 +1981,9 @@
 
     $('badge-filters').textContent = pills.length ? String(pills.length) : '';
     $('reset-all').disabled = pills.length === 0;
+    if (pills.length === 0) {
+      document.querySelectorAll('#presets .chip-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === 'all'));
+    }
     const bar = $('active-bar');
     bar.innerHTML = '';
     bar.classList.toggle('empty', pills.length === 0);
@@ -1993,6 +2032,8 @@
 
   function pickSearch(p) {
     if (!p) return;
+    if (orbiting) setOrbit(false);
+    if (window.innerWidth <= 860) toggleSidebar(true);
     searchRes.classList.remove('open');
     searchInput.blur();
     highlightKey = p.key;
@@ -2016,6 +2057,7 @@
     else if (e.key === 'Enter') { e.preventDefault(); pickSearch(searchItems[searchIdx]); return; }
     else return;
     [...searchRes.children].forEach((el, i) => el.classList.toggle('active', i === searchIdx));
+    searchRes.children[searchIdx]?.scrollIntoView({ block: 'nearest' });
   });
 
   // ==================== 3D BAR CONTROLS ====================
@@ -2064,7 +2106,6 @@
     $('btn-orbit').classList.toggle('active', on);
     if (orbitRaf) { cancelAnimationFrame(orbitRaf); orbitRaf = null; }
     if (on) {
-      if (map.getPitch() < 20) map.easeTo({ pitch: 50, duration: 450 });
       let lastTs = performance.now();
       const step = ts => {
         if (!orbiting) return;
@@ -2073,7 +2114,17 @@
         map.setBearing((map.getBearing() + dt * 0.008) % 360);
         orbitRaf = requestAnimationFrame(step);
       };
-      orbitRaf = requestAnimationFrame(step);
+      if (map.getPitch() < 20) {
+        map.easeTo({ pitch: 50, duration: 450 });
+        map.once('moveend', () => {
+          if (orbiting) {
+            lastTs = performance.now();
+            orbitRaf = requestAnimationFrame(step);
+          }
+        });
+      } else {
+        orbitRaf = requestAnimationFrame(step);
+      }
     }
   }
   $('btn-orbit').addEventListener('click', () => setOrbit(!orbiting));
@@ -2136,12 +2187,13 @@
       ];
       rows.push(vals.join(','));
     }
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(blob);
+    a.href = url;
     a.download = `lincoln_crashes_${YEAR}_filtered_${lastFiltered.length}.csv`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast(`Exported ${lastFiltered.length.toLocaleString()} crashes to CSV`);
   });
 
@@ -2159,6 +2211,7 @@
   });
 
   // ==================== URL HASH / QUERY SYNC (100% COMPATIBLE WITH 2D MAP) ====================
+  const preserved2D = {};
   function syncHash(forceView = false) {
     const p = new URLSearchParams();
     if (activeTab !== 'filters') p.set('tab', activeTab);
@@ -2186,20 +2239,37 @@
     }
 
     const qs = p.toString();
-    const nextUrl = qs ? `#${qs}` : (window.location.pathname + window.location.search);
+    const nextUrl = window.location.pathname + (qs ? `#${qs}` : '');
     try { window.history.replaceState(null, '', nextUrl); } catch (_) {}
 
-    $('btn-2d').setAttribute('href', qs ? `crash_map.html#${qs}` : 'crash_map.html');
+    const p2d = new URLSearchParams(p);
+    for (const [k, v] of Object.entries(preserved2D)) {
+      if (!p2d.has(k)) p2d.set(k, v);
+    }
+    p2d.set('theme', currentTheme);
+    const qs2d = p2d.toString();
+    const href2d = qs2d ? `crash_map.html#${qs2d}` : 'crash_map.html';
+    ['btn-2d', 'about-2d-link', 'err-2d-link'].forEach(id => {
+      const el = $(id);
+      if (el) el.setAttribute('href', href2d);
+    });
   }
 
   function restoreFromUrl() {
-    const rawHash = window.location.hash.replace(/^#/, '');
     const rawSearch = window.location.search.replace(/^\?/, '');
-    const combined = [rawSearch, rawHash].filter(Boolean).join('&');
-    if (!combined) return;
+    const rawHash = window.location.hash.replace(/^#/, '');
+    if (!rawSearch && !rawHash) return;
     let p;
-    try { p = new URLSearchParams(combined); } catch (_) { return; }
+    try {
+      p = new URLSearchParams(rawSearch);
+      for (const [k, v] of new URLSearchParams(rawHash)) p.set(k, v);
+    } catch (_) { return; }
     restoringState = true;
+
+    for (const k of ['rank', 'top', 'bsize', 'bop', 'layers', 'bm']) {
+      if (p.has(k)) preserved2D[k] = p.get(k);
+    }
+    if (p.get('tab') === 'top25') preserved2D.tab = 'top25';
 
     const theme = p.get('theme');
     if ((theme === 'light' || theme === 'dark') && theme !== currentTheme) {
@@ -2208,9 +2278,14 @@
     }
 
     if (p.has('from') || p.has('to')) {
-      $('date-from').value = p.get('from') || `${YEAR}-01-01`;
-      $('date-to').value = p.get('to') || `${YEAR}-12-31`;
-      customRange = [$('date-from').value, $('date-to').value];
+      const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+      const rawF = p.get('from'), rawT = p.get('to');
+      const f = rawF && isoRe.test(rawF) ? rawF : `${YEAR}-01-01`;
+      const t = rawT && isoRe.test(rawT) ? rawT : `${YEAR}-12-31`;
+      customRange = f <= t ? [f, t] : [t, f];
+      $('date-from').value = customRange[0];
+      $('date-to').value = customRange[1];
+      document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.remove('active'));
     } else if (p.has('qtr') && ['1','2','3','4'].includes(p.get('qtr'))) {
       activeQuarter = p.get('qtr');
       document.querySelectorAll('#qtr-btns .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.qtr === activeQuarter));
@@ -2284,16 +2359,18 @@
 
   // Keyboard shortcuts (exact match with 2D map)
   document.addEventListener('keydown', e => {
-    const inField = e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA';
+    const inField = (e.target.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button'].includes(e.target.type))
+      || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA';
     if (e.key === 'Escape') {
       if (activePopup) activePopup.remove();
+      tip.style.display = 'none';
       popLayers.classList.remove('open');
       $('btn-layers').classList.remove('active');
       searchRes.classList.remove('open');
       if (inField) e.target.blur();
       return;
     }
-    if (inField) return;
+    if (inField || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === '/') { e.preventDefault(); searchInput.focus(); searchInput.select(); }
     else if (e.key === 't' || e.key === 'T') $('btn-theme').click();
     else if (e.key === 'r' || e.key === 'R') { resetView(); toast('Camera reset to Lincoln'); }
@@ -2301,7 +2378,11 @@
   });
 
   // ==================== INITIAL RENDER ====================
-  if (window.location.protocol !== 'file:') $('btn-overview').setAttribute('href', './');
+  if (window.location.protocol !== 'file:') {
+    $('btn-overview').setAttribute('href', './');
+    const aboutOv = $('about-overview-link');
+    if (aboutOv) aboutOv.setAttribute('href', './');
+  }
   if (window.innerWidth <= 860) toggleSidebar(true);
   restoreFromUrl();
   apply();

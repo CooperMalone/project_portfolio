@@ -28,7 +28,7 @@ BONFERRONI = 0.05 / 7
 def fmt_p(p):
     if p < 0.001:
         return "&lt;0.001"
-    if p < 0.01:
+    if p < 0.05:
         return f"{p:.3f}"
     return f"{p:.2f}"
 
