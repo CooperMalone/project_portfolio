@@ -1,15 +1,22 @@
 import random
+import sys
 import time
+from pathlib import Path
 
-from compression.vByte import *
-from compression.bitPacking import *
-from compression.elias import *
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) in sys.path:
+    sys.path.remove(str(ROOT))
+sys.path.insert(0, str(ROOT))
 
-from chunk.adaptiveChunk import AdaptiveChunkedCompressor, FixedChunker
+from chunk.adaptiveChunk import AdaptiveChunkedCompressor
+from chunk.fixedChunk import FixedChunker
+from compression.bitPacking import BitPackDecoder, BitPackEncoder
+from compression.elias import EliasGammaDecoder, EliasGammaEncoder
+from compression.vByte import VByteDecoder, VByteEncoder
 
 
 # =========================
-# Dataset Generators (unchanged)
+# Dataset Generators
 # =========================
 def generate_uniform_small(n=10000, max_val=10):
     return [random.randint(0, max_val) for _ in range(n)]
@@ -39,16 +46,25 @@ def generate_monotonic_gaps(n=10000):
     return result
 
 
+def generate_mixed(blocks=10, block_size=1000):
+    gens = [
+        lambda: generate_uniform_small(block_size),
+        lambda: generate_clustered(block_size),
+        lambda: generate_sparse_with_outliers(block_size),
+        lambda: generate_monotonic_gaps(block_size),
+    ]
+    return [v for i in range(blocks) for v in gens[i % 4]()]
+
+
 # =========================
 # Size Helpers
 # =========================
 def get_size(obj):
-    if isinstance(obj, bytes):
+    if isinstance(obj, (bytes, bytearray)):
         return len(obj)
-    elif isinstance(obj, list):
+    if isinstance(obj, list):
         return len(obj) * 4
-    else:
-        return len(obj)
+    return len(obj)
 
 
 def adaptive_size(chunks):
@@ -56,9 +72,7 @@ def adaptive_size(chunks):
     metadata = 0
 
     for c in chunks:
-        data = c["data"]
-
-        total += get_size(data)
+        total += get_size(c["data"])
         metadata += 1  # 1 byte per chunk
 
     return total + metadata, metadata
@@ -75,7 +89,7 @@ def test_dataset(name, data, chunk_size=128):
     bitpack = BitPackEncoder.encode_sequence(data)
     elias = EliasGammaEncoder.encode_sequence(data)
 
-    print(f"\n--- Fixed ---")
+    print("\n--- Fixed ---")
     print(f"vByte size: {len(vbyte):,}")
     print(f"BitPack size: {len(bitpack):,}")
     print(f"Elias size: {len(elias):,}")
@@ -118,7 +132,7 @@ def test_dataset(name, data, chunk_size=128):
         "vByte": len(vbyte),
         "BitPack": len(bitpack),
         "Elias": len(elias),
-        "Adaptive": total_size
+        "Adaptive": total_size,
     }
 
     winner = min(fixed_sizes, key=fixed_sizes.get)
@@ -134,6 +148,7 @@ def run_all_tests(seed=0):
     test_dataset("Clustered", generate_clustered())
     test_dataset("Sparse w/ Outliers", generate_sparse_with_outliers())
     test_dataset("Monotonic Gaps", generate_monotonic_gaps())
+    test_dataset("Mixed", generate_mixed())
 
 
 if __name__ == "__main__":

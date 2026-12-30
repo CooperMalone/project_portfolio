@@ -5,46 +5,23 @@ Compares vByte and Bit Packing compression on Shakespeare text
 using fixed-size chunking.
 """
 
-from utils.posting_list import text_to_posting_list
-from compression.vByte import VByteEncoder, VByteDecoder
-from compression.bitPacking import BitPackEncoder, BitPackDecoder
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) in sys.path:
+    sys.path.remove(str(ROOT))
+sys.path.insert(0, str(ROOT))
+
 from chunk.fixedChunk import ChunkedPostingList
-
-
-def calculate_posting_list_size(posting_list):
-    """Calculate total size of a posting list (4 bytes per position)."""
-    total = 0
-    for doc_pos in posting_list.values():
-        for positions in doc_pos.values():
-            total += len(positions) * 4
-    return total
-
-
-def calculate_compressed_size(compressed_posting_list):
-    """Calculate total size of compressed posting list."""
-    total = 0
-    for term_docs in compressed_posting_list.values():
-        for chunks in term_docs.values():
-            if isinstance(chunks, list):
-                for chunk in chunks:
-                    if isinstance(chunk, bytes):
-                        total += len(chunk)
-            elif isinstance(chunks, bytes):
-                total += len(chunks)
-    return total
-
-
-def print_compression_results(name, original_size, compressed_size, chunk_size):
-    ratio = compressed_size / original_size if original_size > 0 else 0.0
-    reduction = 100 * (1 - ratio)
-
-    print(f"\n{name} (chunk_size={chunk_size})")
-    print("-" * 60)
-    print(f"Original size: {original_size:,} bytes")
-    print(f"Compressed size: {compressed_size:,} bytes")
-    print(f"Compression ratio: {ratio:.4f}")
-    print(f"Size reduction: {reduction:.1f}%")
-    return ratio
+from compression.bitPacking import BitPackDecoder, BitPackEncoder
+from compression.vByte import VByteDecoder, VByteEncoder
+from utils.metrics import (
+    calculate_compressed_size,
+    calculate_posting_list_size,
+    print_compression_results,
+)
+from utils.posting_list import text_to_posting_list
 
 
 def vByteBitPackComparison():
@@ -88,7 +65,7 @@ def vByteBitPackComparison():
         vbyte_chunker = ChunkedPostingList(
             chunk_size=chunk_size,
             compress_fn=VByteEncoder.encode_gaps,
-            decompress_fn=VByteDecoder.decode_gaps
+            decompress_fn=VByteDecoder.decode_gaps,
         )
         vbyte_compressed = vbyte_chunker.compress(posting_list)
         vbyte_decompressed = vbyte_chunker.decompress(vbyte_compressed)
@@ -98,7 +75,7 @@ def vByteBitPackComparison():
         bitpack_chunker = ChunkedPostingList(
             chunk_size=chunk_size,
             compress_fn=BitPackEncoder.encode_gaps,
-            decompress_fn=BitPackDecoder.decode_gaps
+            decompress_fn=BitPackDecoder.decode_gaps,
         )
         bitpack_compressed = bitpack_chunker.compress(posting_list)
         bitpack_decompressed = bitpack_chunker.decompress(bitpack_compressed)
@@ -126,7 +103,7 @@ def vByteBitPackComparison():
             "chunk_size": chunk_size,
             "vbyte_ratio": vbyte_ratio,
             "bitpack_ratio": bitpack_ratio,
-            "better": better
+            "better": better,
         })
 
     # Summary
@@ -143,7 +120,6 @@ def vByteBitPackComparison():
     print("\n" + "=" * 70)
     print("All compressions verified and compared!")
     print("=" * 70)
-
 
 
 if __name__ == "__main__":

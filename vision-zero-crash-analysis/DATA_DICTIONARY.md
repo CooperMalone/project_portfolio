@@ -2,7 +2,7 @@
 
 Source: `2025CrashData.xlsx`, sheet `2025`. It has **6,776 rows** (one per crash) and **137 columns**. Each crash is in calendar year 2025 (Jan 1 to Dec 31).
 
-This dictionary covers the 25 variables most relevant to our questions: driver condition, external conditions, crash intensity, and high-frequency intersections. For a coded field, the spreadsheet holds a numeric **code** column and a text **description** column next to it. Both are listed here; group and filter on the code column.
+This dictionary covers the primary fields used across the analysis: driver condition, external conditions, crash intensity, road-user mode/gender, and location control/risk attributes. For a coded field, the spreadsheet holds a numeric **code** column and a text **description** column next to it. Both are listed here; group and filter on the code column.
 
 Fields for vehicles 2 and 3 (and drivers 2 to 6) follow the same structure as the vehicle 1 / driver 1 fields below.
 
@@ -11,8 +11,8 @@ Fields for vehicles 2 and 3 (and drivers 2 to 6) follow the same structure as th
 | # | Col | Variable (exact header) | Type | Description | Notes |
 |---|-----|-------------------------|------|-------------|-------|
 | **Location** |||||
-| 1 | AY | `LOCKEY` | int ID | Unique ID for an intersection or a midblock segment. Group by this field to count crashes per location. | 2,992 distinct locations. |
-| 2 | H, I, J | `On Street (Name)`, `At Street`, `Between Street (if midblock)` | text | Street names. If `Between Street` is blank, the location is the intersection of *On* and *At*. Otherwise it is a segment of *On* between *At* and *Between*. | 2,480 crashes (37%) are midblock. |
+| 1 | AY | `LOCKEY` | int ID | Unique ID for an intersection or a midblock segment. Group by this field to count crashes per location. | 2,992 distinct locations. `LOCKEY 2` (`ALLEY & ALL`) pools 30 citywide alley crashes: included in HRN tier totals (`high_risk_network.py`, scored Low tier to match the 1,331 Low-tier count in the report) and plotted as individual points, but excluded from location rankings (`crash_data.py`, `adt_rates.py`, `conditions_svd.py`). |
+| 2 | H, I, J | `On Street (Name)`, `At Street`, `Between Street \n(if midblock)` | text | Street names. Note the embedded newline (`\n`) in the source Excel header `"Between Street \n(if midblock)"` (displayed here as `Between Street (if midblock)`). If blank, the location is the intersection of *On* and *At*; otherwise a midblock segment of *On* between *At* and *Between*. | 2,480 crashes (37%) are midblock. |
 | 3 | DD, DE | `Latitude`, `Longitude` | decimal | Crash coordinates, used for maps. | About 2% are blank. Two `Latitude` cells hold case numbers (`C5-…`), so convert the column to numeric and coerce errors. |
 | **Time** |||||
 | 4 | B | `LPD Date` | date | Date of the crash. | `LTU Accident Date` (AD) is nearly identical; they differ on 5 rows. |
@@ -32,6 +32,10 @@ Fields for vehicles 2 and 3 (and drivers 2 to 6) follow the same structure as th
 | 16 | O | `Animal Involved` | flag | `X` = an animal was involved. Blank = none. | 34 crashes. |
 | 17 | BM / BN | `Fixed Object Hit Code` / `Fixed Object Hit.1` | coded | The object struck, such as a pole, sign or tree. 0 = none. | See [code list](#fixed-object-hit). The flag column `Fixed Object Hit` (P) uses `C`/`X`, which is undocumented, so use the code column instead. |
 | 18 | EF | `Type of NMV Involved` | text | The non-motor-vehicle or vulnerable road user involved: `Ped`, `Bike`, `MC` (motorcycle), `Scooter`, `ATV`, etc. | Blank in 96% of rows. |
+| — | — | `Ped Accident Type Desc` | text | Pedestrian action/crash type description for pedestrian-involved crashes. | Used in interactive KSI popups (`crash_map.py`). |
+| — | — | `Ped Sex` | text | Sex of the pedestrian involved (`M`, `F`, or unknown/blank). | Used when `Type of NMV Involved` = `Ped`. |
+| — | K/L/M | `Type of Veh 1`, `Type of Veh 2`, `Type of Veh 3` | text | Vehicle type for each involved vehicle (e.g. `MC`, `BIKE`, `SCOOT`/`SCOOTER`, `ATV`, `TRUCK`). | `TRUCK` does not distinguish pickups from semis (see [City clarifications](#city-clarifications)). Matched against `Type of NMV Involved` in `ksi_by_gender_mode.py`. |
+| — | — | `Driver 1 Sex`, `Driver 2 Sex`, `Driver 3 Sex` | text | Sex of drivers 1–3 (`M`, `F`, or unknown/blank). | Used for motor-vehicle-only (`Driver 1 Sex`) and matched NMV driver gender (`ksi_by_gender_mode.py`). |
 | **Crash type & intensity** |||||
 | 19 | E / F | `LPD Incident Code Number` / `Abrev.` | coded | Police classification of severity and hit-and-run. | See [code list](#lpd-incident-code). |
 | 20 | Q / R | `Type of Accident Code` / `Type of Accident` | coded | Collision type. | See [code list](#type-of-accident). |
@@ -39,8 +43,9 @@ Fields for vehicles 2 and 3 (and drivers 2 to 6) follow the same structure as th
 | 22 | DF–DI | `# of Fatalities (1)`, `# of Suspected Serious Injuries (2)`, `# of Suspected Minor Injuries (3)`, `# of Possible Injuries (4)` | int | Number of people at each severity level, from (1) most severe to (4) least. | Totals: 18 fatalities, 93 serious, 1,301 minor, 913 possible. |
 | 23 | S | `Number of Injuries` | int | Total injured. | **`99` = unknown (19 rows).** Prefer the columns in row 22 for totals. |
 | **Location characteristics** |||||
-| 24 | CP / CQ | `Intersection Control Code` / `Desc` | coded | 1 No control · 2 Signalized · 3 Stop, all-way · 4 Stop, partial · 5 Yield · 97 Not applicable (midblock) | |
-| 25 | CA / CB, CE | `Road Classification Code` / `Type`; `ADT` | coded; int | Class of the road, or of the pair of crossing roads at an intersection. `ADT` = Average Daily Traffic (vehicles per day). | Codes: 0 Local · 1 Major · 2 Collector · 4 Expressway · 11 Major/Major · 12 Major/Collector · 13 Major/Local · 22 Collector/Collector · 23 Collector/Local · 33 Local/Local. The description is blank in 489 rows even though the code is present. Use ADT to turn crash counts into crash *rates* when comparing intersections. |
+| 24 | CP / CQ | `Intersection Control Code` / `Desc` | coded | Crash-report control: 1 No control · 2 Signalized · 3 Stop, all-way · 4 Stop, partial · 5 Yield · 97 Not applicable (midblock) | Used in `signalized_ksi.py` and `city_comparison_tests.py`. |
+| — | — | `Lockey Traffic Control Code` | coded | Location-level (`LOCKEY`) traffic control or midblock lane configuration. | **Intersections:** 1 Signal · 2 Stop · 3 Yield · 4 No control · 5 Roundabout. **Midblock lane codes:** 11, 12, 15, 17, 18 = 4+ lanes (2 HRN pts); 22, 23 = 2 lanes w/ left turn (1 pt); 25, 35 = 2 lanes or one-way (0 pts). Used in `high_risk_network.py`, `adt_rates.py`, `signalized_ksi.py`, and `crash_data.py`. |
+| 25 | CA / CB, CE | `Road Classification Code` / `Type`; `ADT` | coded; int | Class of the road, or of the pair of crossing roads at an intersection. `ADT` = Average Daily Traffic (vehicles per day). | Codes: 0 Local · 1 Major · 2 Collector · 4 Expressway · 11 Major/Major · 12 Major/Collector · 13 Major/Local · 22 Collector/Collector · 23 Collector/Local · 33 Local/Local. The description is blank in 489 rows even though the code is present. Per City staff, intersection `ADT` is total entering vehicles; use it to turn crash counts into rates (`adt_rates.py`). |
 
 ## Code lists
 
@@ -86,9 +91,9 @@ Answers from City of Lincoln staff to our questions about the data (email reply,
   2. Otherwise, use the first listed driver condition that is not Normal or Not Applicable.
   3. Use Normal only when every driver is Normal or Not Applicable.
 
-  This is implemented in the driver-condition chunk of `analysis/Crash_Data_R.Rmd`.
+  This rule was provided by City staff and is implemented in the Python analysis pipeline (`analysis/crash_data.py` loads the workbook with sequential `CASE` IDs and standard crash fields).
 
 ## Cleaning reminders
 - **Placeholder values:** `Time of Accident` = 9999, `Number of Injuries` = 99, and driver `Age` = 0 (1,005 rows for driver 1) all mean *unknown*. Any coded field uses 99 = Unknown, 98 = Other and 97 = Not applicable.
-- **`CASE` is empty** because it was removed for confidentiality. Fill it with 1…6776 in the original row order to give each crash a reference ID (per `NOTES_ON_CRASH_DATA.txt`).
+- **`CASE` is empty** because it was removed for confidentiality. Fill it with 1…6776 in the original row order to give each crash a reference ID (per City staff guidance; implemented in `analysis/crash_data.py`).
 - **Unknown values:** for driver condition, distraction and contributing circumstances, decide whether to drop Unknown or report it as its own category. It is 15–30% of rows in those fields.

@@ -52,7 +52,7 @@ lane-marker-detection/
 ├── utils/
 │   ├── metrics.py         # BCE + Dice loss, IoU, F1
 │   └── visualize.py       # prediction overlays
-├── plots/                 # Phase 1 metrics, recomputed on the full validation set
+├── plots/                 # Phase 1 validation metrics CSV (recomputed on the full validation set)
 ├── report/                # LaTeX source, figure script and figures for report.pdf
 ├── config.py              # hyperparameters and paths
 ├── train.py               # training loop with AMP and checkpointing
@@ -64,4 +64,4 @@ lane-marker-detection/
 └── report.pdf             # full report
 ```
 
-> Paths in `config.py`, `info.py`, `predict_single.py` and the SLURM script point to the university cluster. Change them to run elsewhere. The CULane dataset and the model checkpoints are not included.
+> Paths in `config.py`, `info.py`, and `predict_single.py` are configurable via environment variables or CLI flags (defaulting to `./data/culane` and `./runs/scnn`); `run_train_48.sbatch` is the archived SLURM script for the UNL Swan cluster. The CULane dataset and the model checkpoints are not included.

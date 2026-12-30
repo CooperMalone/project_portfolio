@@ -11,16 +11,15 @@ Run from the repo root:
 """
 
 from math import comb
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from crash_data import FIG as FIG_DIR, ROOT, load_ksi
 from ksi_by_gender_mode import MODE_ORDER, mode_and_gender
 
-ROOT = Path(__file__).resolve().parent.parent
-FIG = ROOT / "figures" / "ksi_share_by_mode.png"
-TABLE = ROOT / "figures" / "ksi_share_by_mode.csv"
+FIG = FIG_DIR / "ksi_share_by_mode.png"
+TABLE = FIG_DIR / "ksi_share_by_mode.csv"
 
 # Vision Zero Action Plan p. 12, "share of total KSI crashes". Scooter / ATV
 # is not reported separately by the City.
@@ -34,8 +33,7 @@ def binom_p(k, n, p):
 
 
 def main():
-    df = pd.read_excel(ROOT / "2025CrashData.xlsx")
-    ksi = df[(df["# of Fatalities (1)"] > 0) | (df["# of Suspected Serious Injuries (2)"] > 0)]
+    ksi = load_ksi()
     modes = ksi.apply(lambda row: mode_and_gender(row)[0], axis=1)
     n = len(ksi)
 

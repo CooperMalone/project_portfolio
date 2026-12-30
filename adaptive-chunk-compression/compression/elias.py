@@ -1,9 +1,13 @@
 from typing import List, Tuple
 
+from utils.posting_list import gaps_to_positions, positions_to_gaps
+
 
 class EliasGammaEncoder:
     @staticmethod
-    def _write_bits(buffer: bytearray, bit_buffer: int, bit_count: int, value: int, length: int) -> tuple[bytearray, int, int]:
+    def _write_bits(
+        buffer: bytearray, bit_buffer: int, bit_count: int, value: int, length: int
+    ) -> tuple[bytearray, int, int]:
         while length > 0:
             can_write = min(8 - bit_count, length)
             shift = length - can_write
@@ -20,15 +24,14 @@ class EliasGammaEncoder:
         return buffer, bit_buffer, bit_count
 
     @staticmethod
-    def encode_integer(value: int) -> bytes:
+    def _encode_value(
+        buffer: bytearray, bit_buffer: int, bit_count: int, value: int
+    ) -> tuple[bytearray, int, int]:
         if value < 0:
             raise ValueError("Elias gamma only supports non-negative integers")
 
         n = value + 1
         length = n.bit_length()
-        buffer = bytearray()
-        bit_buffer = 0
-        bit_count = 0
 
         # Unary prefix: (length - 1) zeros, then one
         if length > 1:
@@ -46,9 +49,15 @@ class EliasGammaEncoder:
                 buffer, bit_buffer, bit_count, suffix, length - 1
             )
 
+        return buffer, bit_buffer, bit_count
+
+    @staticmethod
+    def encode_integer(value: int) -> bytes:
+        buffer, bit_buffer, bit_count = EliasGammaEncoder._encode_value(
+            bytearray(), 0, 0, value
+        )
         if bit_count > 0:
             buffer.append(bit_buffer << (8 - bit_count))
-
         return bytes(buffer)
 
     @staticmethod
@@ -58,24 +67,9 @@ class EliasGammaEncoder:
         bit_count = 0
 
         for value in integers:
-            n = value + 1
-            length = n.bit_length()
-
-            # Unary prefix: (length - 1) zeros, then one
-            if length > 1:
-                result, bit_buffer, bit_count = EliasGammaEncoder._write_bits(
-                    result, bit_buffer, bit_count, 0, length - 1
-                )
-            result, bit_buffer, bit_count = EliasGammaEncoder._write_bits(
-                result, bit_buffer, bit_count, 1, 1
+            result, bit_buffer, bit_count = EliasGammaEncoder._encode_value(
+                result, bit_buffer, bit_count, value
             )
-
-            # Binary suffix: value without leading 1
-            if length > 1:
-                suffix = n & ((1 << (length - 1)) - 1)
-                result, bit_buffer, bit_count = EliasGammaEncoder._write_bits(
-                    result, bit_buffer, bit_count, suffix, length - 1
-                )
 
         if bit_count > 0:
             result.append(bit_buffer << (8 - bit_count))
@@ -87,11 +81,7 @@ class EliasGammaEncoder:
         if not positions:
             return bytes()
 
-        gaps = [positions[0]]
-        for i in range(1, len(positions)):
-            gaps.append(positions[i] - positions[i - 1])
-
-        return EliasGammaEncoder.encode_sequence(gaps)
+        return EliasGammaEncoder.encode_sequence(positions_to_gaps(positions))
 
 
 class EliasGammaDecoder:
@@ -109,15 +99,17 @@ class EliasGammaDecoder:
 
         bit_index = bit_offset
         zeros = 0
+        found_one = False
 
         while bit_index < total_bits:
             if EliasGammaDecoder._read_bit(data, bit_index) == 1:
                 bit_index += 1
+                found_one = True
                 break
             zeros += 1
             bit_index += 1
 
-        if bit_index > total_bits:
+        if not found_one:
             raise IndexError("Incomplete Elias gamma code")
 
         value = 1
@@ -139,11 +131,14 @@ class EliasGammaDecoder:
             if count is not None and len(result) >= count:
                 break
 
-            try:
-                value, consumed = EliasGammaDecoder.decode_integer(data, bit_offset)
-            except IndexError:
+            remaining_bits = total_bits - bit_offset
+            if remaining_bits < 8 and all(
+                EliasGammaDecoder._read_bit(data, idx) == 0
+                for idx in range(bit_offset, total_bits)
+            ):
                 break
 
+            value, consumed = EliasGammaDecoder.decode_integer(data, bit_offset)
             result.append(value)
             bit_offset += consumed
 
@@ -151,15 +146,7 @@ class EliasGammaDecoder:
 
     @staticmethod
     def decode_gaps(data: bytes) -> List[int]:
-        values = EliasGammaDecoder.decode_sequence(data)
-        if not values:
-            return []
-
-        positions = [values[0]]
-        for gap in values[1:]:
-            positions.append(positions[-1] + gap)
-
-        return positions
+        return gaps_to_positions(EliasGammaDecoder.decode_sequence(data))
 
 
 class EliasGammaCompressor:

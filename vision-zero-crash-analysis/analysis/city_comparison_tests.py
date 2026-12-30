@@ -13,28 +13,39 @@ Run from the repo root:
     uv run --with pandas --with openpyxl python analysis/city_comparison_tests.py
 """
 
-from math import exp, factorial
-from pathlib import Path
+from math import exp, lgamma, log
 
 import pandas as pd
 
+from crash_data import FIG, ROOT, load_ksi
 from ksi_by_gender_mode import mode_and_gender
 from ksi_share_by_mode import binom_p
 
-ROOT = Path(__file__).resolve().parent.parent
-TABLE = ROOT / "figures" / "city_comparison_tests.csv"
-HRN_TABLE = ROOT / "figures" / "high_risk_network_summary.csv"
+TABLE = FIG / "city_comparison_tests.csv"
+HRN_TABLE = FIG / "high_risk_network_summary.csv"
 
 CITY_KSI_PER_YEAR = 1305 / 10  # VZAP p. 5: 1,305 KSI crashes, 2014-2023
 
 
-def poisson_cdf(k, lam):
-    return sum(exp(-lam) * lam**i / factorial(i) for i in range(k + 1))
+def poisson_p(k, lam):
+    """One-sided exact Poisson p-value in the direction of k relative to lam."""
+    if lam == 0:
+        return 1.0 if k == 0 else 0.0
+    log_lam = log(lam)
+    pmf = lambda i: exp(-lam + i * log_lam - lgamma(i + 1))
+    if k <= lam:
+        return sum(pmf(i) for i in range(k + 1))
+    return max(0.0, 1 - sum(pmf(i) for i in range(k)))
 
 
 def main():
-    df = pd.read_excel(ROOT / "2025CrashData.xlsx")
-    ksi = df[(df["# of Fatalities (1)"] > 0) | (df["# of Suspected Serious Injuries (2)"] > 0)]
+    if not HRN_TABLE.exists():
+        raise FileNotFoundError(
+            f"Missing {HRN_TABLE.relative_to(ROOT)}. "
+            "Run `python analysis/high_risk_network.py` first."
+        )
+
+    ksi = load_ksi()
     n = len(ksi)
 
     pairs = ksi.apply(mode_and_gender, axis=1, result_type="expand")
@@ -61,7 +72,7 @@ def main():
         columns=["measure", "city_pct", "count_2025", "n_2025", "pct_2025", "p_value", "test", "city_source"],
     )
     out.loc[len(out)] = ["KSI crashes per year", float("nan"), n, float("nan"), float("nan"),
-                         poisson_cdf(n, CITY_KSI_PER_YEAR), f"Poisson, lambda={CITY_KSI_PER_YEAR}", "p. 5"]
+                         poisson_p(n, CITY_KSI_PER_YEAR), f"Poisson, lambda={CITY_KSI_PER_YEAR}", "p. 5"]
 
     out["p_value"] = out["p_value"].map(lambda p: float(f"{p:.2g}"))
     out.round({"city_pct": 1, "pct_2025": 1}).to_csv(TABLE, index=False)

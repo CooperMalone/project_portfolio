@@ -31,11 +31,10 @@ Outputs (in figures/):
   conditions_svd_scores.csv     scores, shares and KSI counts per location
 
 Run from the repo root:
-    uv run --with pandas --with openpyxl --with matplotlib --with contextily --with folium --with scipy python analysis/conditions_svd.py
+    uv run --with pandas --with openpyxl --with matplotlib --with scipy python analysis/conditions_svd.py
 """
 
 import textwrap
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -43,10 +42,7 @@ import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 from scipy.stats import spearmanr
 
-from crash_map import ALL_ALLEYS, load, location_counts, nice
-
-ROOT = Path(__file__).resolve().parent.parent
-FIG = ROOT / "figures"
+from crash_data import ALL_ALLEYS, FIG, load_mapped_crashes, location_counts, nice
 
 MIN_CRASHES = 15
 MIN_LOADING = 0.15  # conditions weaker than this on a pattern are left off its figure
@@ -212,9 +208,8 @@ def explainer(table, shares, var):
     fig.text(cols[1], 0.83, "2. How to read a chart", **head)
     cmap = LinearSegmentedColormap.from_list("div", [BLUE, "#f4f3ef", ORANGE])
     norm = TwoSlopeNorm(0, -35, 35)
-    (key, w), (key2, w2) = [(k, ("Day of week", "Weekend")) for k in
-                            (shares[("Day of week", "Weekend")].idxmax(),
-                             shares[("Day of week", "Weekend")].idxmin())]
+    w = ("Day of week", "Weekend")
+    key, key2 = shares[w].idxmax(), shares[w].idxmin()
     avg = shares[w].mean()
     for y, k in [(0.745, key), (0.665, key2)]:
         v = shares.loc[k, w]
@@ -251,7 +246,7 @@ def explainer(table, shares, var):
             **body)
         y -= 0.235
     fig.text(cols[2], y + 0.02, wrap(
-        f"The two patterns don't overlap. Together they cover {var[0] + var[1]:.0%} of how the "
+        f"The two patterns don't overlap. Together they cover {var[0] + var[1]:.1%} of how the "
         "locations differ. Pattern 1 is the bigger of the two.", 50), **body)
 
     # What the charts don't say
@@ -269,7 +264,7 @@ def explainer(table, shares, var):
 
 
 def main():
-    _, mapped = load()
+    _, mapped = load_mapped_crashes()
     locs = location_counts(mapped)
     locs["rank"] = range(1, len(locs) + 1)
     locs = locs[(locs["crashes"] >= MIN_CRASHES) & (locs.index != ALL_ALLEYS)]

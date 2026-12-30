@@ -22,42 +22,28 @@ Total score 0-8 -> High (6-8), Moderate (3-5), Low (0-2).
 
 Locations are counted instead of roadway miles, and only locations with at
 least one 2025 crash appear in the data, so "% of locations" is a share of
-crash locations, not of the whole street network.
+crash locations, not of the whole street network. All 2,992 LOCKEYs—including
+LOCKEY 2 ("ALLEY & ALL", 30 pooled citywide alley crashes, scored Low tier)—are
+kept here so tier totals match the published report (1,331 Low-tier locations).
 
 Run from the repo root:
     uv run --with pandas --with openpyxl --with matplotlib python analysis/high_risk_network.py
 """
 
-from pathlib import Path
-
 import matplotlib.pyplot as plt
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent
-FIG = ROOT / "figures" / "high_risk_network.png"
-TABLE = ROOT / "figures" / "high_risk_network_summary.csv"
+from crash_data import CONTROL_PTS, FIG as FIG_DIR, ROAD_CLASS_PTS, ROOT, TIERS, adt_pts, load_crashes, tier
 
-ROAD_CLASS_PTS = {0: 0, 33: 0, 2: 1, 22: 1, 23: 1, 1: 2, 12: 2, 13: 2, 11: 3, 4: 3}
-CONTROL_PTS = {
-    # segments (lane configuration)
-    11: 2, 12: 2, 15: 2, 17: 2, 18: 2, 22: 1, 23: 1, 25: 0, 35: 0,
-    # intersections (traffic control)
-    1: 2, 2: 1, 3: 1, 4: 1, 5: 0,
-}
-TIERS = ["High", "Moderate", "Low"]
-
-
-def adt_pts(adt):
-    return 3 if adt >= 30000 else 2 if adt >= 15000 else 1 if adt >= 5000 else 0
-
-
-def tier(score):
-    return "High" if score >= 6 else "Moderate" if score >= 3 else "Low"
+FIG = FIG_DIR / "high_risk_network.png"
+TABLE = FIG_DIR / "high_risk_network_summary.csv"
 
 
 def main():
-    df = pd.read_excel(ROOT / "2025CrashData.xlsx")
-    df["ksi"] = (df["# of Fatalities (1)"] > 0) | (df["# of Suspected Serious Injuries (2)"] > 0)
+    df = load_crashes()
+
+    # Keep all 2,992 LOCKEYs (including pooled alley LOCKEY 2 -> Low tier)
+    # so location counts match the published HRN summary (1,331 Low tier).
 
     loc = df.groupby("LOCKEY").agg(
         road_class=("Road Classification Code", "first"),

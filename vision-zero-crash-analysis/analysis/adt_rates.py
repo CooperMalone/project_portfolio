@@ -34,8 +34,8 @@ Which intersections are rated
     4 none, 5 roundabout), the most common code among a location's crashes.
   - ADT above MIN_ADT. 406 intersections, almost all local/local, have ADT
     of exactly 500, 750, 1,000, 2,000 or 2,500, which look like default
-    estimates, not counts. Which street ADT belongs to (cross street, major
-    street or total entering) still needs checking with the City.
+    estimates, not counts (City staff confirmed intersection ADT represents
+    total entering vehicles).
 
 Outputs (in figures/):
   adt_crashes_vs_traffic.png    crashes against ADT for each control type,
@@ -46,10 +46,8 @@ Outputs (in figures/):
                                 expected, EB, excess, ranks and group
 
 Run from the repo root:
-    uv run --with pandas --with openpyxl --with matplotlib --with contextily --with folium --with scipy python analysis/adt_rates.py
+    uv run --with pandas --with openpyxl --with matplotlib --with scipy python analysis/adt_rates.py
 """
-
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -57,8 +55,7 @@ import pandas as pd
 from scipy.optimize import minimize
 from scipy.special import gammaln
 
-ROOT = Path(__file__).resolve().parent.parent
-FIG = ROOT / "figures"
+from crash_data import FIG, load_mapped_crashes, location_counts, nice
 
 TOP_N = 25
 MIN_CRASHES_FOR_RATE = 10
@@ -112,7 +109,7 @@ def fit_spf(crashes, adt):
 def traffic_adjusted(m, locs):
     """Rate, SPF expectation and EB excess for every rated intersection.
 
-    `m` is the crash table and `locs` is crash_map.location_counts(m): one
+    `m` is the crash table and `locs` is crash_data.location_counts(m): one
     row per LOCKEY, in crash-count order. Returns the rated intersections
     sorted by excess, and one row per control type describing its SPF.
     """
@@ -144,11 +141,6 @@ def traffic_adjusted(m, locs):
     ix["group"] = np.select([top_count & top_excess, top_excess, top_count], list(GROUPS),
                             default="")
     return ix, pd.DataFrame(fits).set_index("control")
-
-
-def nice(name):
-    from crash_map import nice as crash_map_nice
-    return crash_map_nice(name)
 
 
 def style(ax):
@@ -271,9 +263,7 @@ def ranking_csv(ix):
 
 
 def main():
-    from crash_map import load, location_counts
-
-    _, mapped = load()
+    _, mapped = load_mapped_crashes()
     ix, fits = traffic_adjusted(mapped, location_counts(mapped))
     scatter_chart(ix, fits)
     excess_chart(ix)

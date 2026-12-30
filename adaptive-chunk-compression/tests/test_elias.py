@@ -50,6 +50,10 @@ class TestEliasGammaEncoder:
     def test_encode_gaps_empty(self):
         assert EliasGammaEncoder.encode_gaps([]) == bytes()
 
+    def test_encode_sequence_negative_raises(self):
+        with pytest.raises(ValueError):
+            EliasGammaEncoder.encode_sequence([0, -1, 2])
+
 
 class TestEliasGammaDecoder:
     def test_decode_sequence_count(self):
@@ -62,6 +66,24 @@ class TestEliasGammaDecoder:
         encoded = bytes([0x00])
         with pytest.raises(IndexError):
             EliasGammaDecoder.decode_integer(encoded)
+
+    def test_decode_sequence_trailing_padding(self):
+        encoded = EliasGammaEncoder.encode_sequence([0])
+        assert encoded == bytes([0x80])
+        assert EliasGammaDecoder.decode_sequence(encoded) == [0]
+
+    def test_decode_sequence_full_zero_byte_raises(self):
+        with pytest.raises(IndexError):
+            EliasGammaDecoder.decode_sequence(bytes([0x00]))
+
+    def test_decode_sequence_truncated_suffix_raises(self):
+        # Unary prefix 000001 (zeros=5) followed by only 2 bits before EOF
+        with pytest.raises(IndexError):
+            EliasGammaDecoder.decode_sequence(bytes([0b00000100]))
+
+        # Valid 0 (1 bit) followed by 00001 (zeros=4) and only 2 suffix bits
+        with pytest.raises(IndexError):
+            EliasGammaDecoder.decode_sequence(bytes([0b10000100]))
 
 
 class TestEliasGammaCompressor:

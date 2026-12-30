@@ -5,6 +5,7 @@ from typing import Any, Callable, Dict, List, Tuple
 from compression.bitPacking import BitPackDecoder, BitPackEncoder
 from compression.elias import EliasGammaDecoder, EliasGammaEncoder
 from compression.vByte import VByteDecoder, VByteEncoder
+from utils.posting_list import positions_to_gaps
 
 AlgorithmName = str
 ChunkMetadata = Dict[str, Any]
@@ -23,34 +24,29 @@ SEQUENCE_ENCODERS: Dict[AlgorithmName, Callable[[List[int]], bytes]] = {
 }
 
 
-def positions_to_gaps(positions: List[int]) -> List[int]:
-    if not positions:
-        return []
+def encode_best_gaps(gaps: List[int]) -> Tuple[AlgorithmName, bytes]:
+    """Encode gaps with every codec and return (best_algorithm, encoded_bytes)."""
+    if not gaps:
+        return "vbyte", b""
 
-    gaps = [positions[0]]
-    for index in range(1, len(positions)):
-        gaps.append(positions[index] - positions[index - 1])
-    return gaps
+    best_algorithm = ""
+    best_encoded = b""
+    best_size: int | None = None
+
+    for name, encode_sequence in SEQUENCE_ENCODERS.items():
+        encoded = encode_sequence(gaps)
+        if best_size is None or len(encoded) < best_size:
+            best_size = len(encoded)
+            best_algorithm = name
+            best_encoded = encoded
+
+    return best_algorithm, best_encoded
 
 
 def choose_best_algorithm(gaps: List[int]) -> AlgorithmName:
     """Choose the smallest compressor by actual encoded size on the raw gap sequence."""
-    if not gaps:
-        return "vbyte"
-
-    sizes = {
-        name: len(encode_sequence(gaps))
-        for name, encode_sequence in SEQUENCE_ENCODERS.items()
-    }
-
-    return min(sizes, key=sizes.get)
-
-
-def best_encoded_size(gaps: List[int]) -> int:
-    """Return the compressed size of the best algorithm for this gap sequence."""
-    if not gaps:
-        return 0
-    return min(len(encode_sequence(gaps)) for encode_sequence in SEQUENCE_ENCODERS.values())
+    best_algorithm, _ = encode_best_gaps(gaps)
+    return best_algorithm
 
 
 class AdaptiveChunker:
@@ -119,12 +115,6 @@ class AdaptiveChunker:
 
         return chunks
 
-    def _small_gap_ratio(self, gaps: List[int]) -> float:
-        if not gaps:
-            return 0.0
-        small_count = sum(1 for gap in gaps if gap <= self.small_gap_limit)
-        return small_count / len(gaps)
-
 
 class AdaptivePostingListCompressor:
     """Compress posting lists using adaptive chunking and per-chunk algorithm choice."""
@@ -147,13 +137,11 @@ class AdaptivePostingListCompressor:
 
     def _compress_chunk(self, positions: List[int]) -> ChunkMetadata:
         gaps = positions_to_gaps(positions)
-        best_algorithm = choose_best_algorithm(gaps)
-        encode, _ = COMPRESSORS[best_algorithm]
+        best_algorithm, encoded = encode_best_gaps(gaps)
         return {
             "algorithm": best_algorithm,
-            "data": encode(positions),
+            "data": encoded,
         }
-
 
     def decompress_posting_list(self, compressed_list: dict) -> dict:
         decompressed: dict = {}

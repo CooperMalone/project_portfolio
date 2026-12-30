@@ -9,38 +9,17 @@ from pathlib import Path
 from typing import Any, Dict
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+if str(ROOT) in sys.path:
+    sys.path.remove(str(ROOT))
+sys.path.insert(0, str(ROOT))
 
 from chunk.fixedChunk import ChunkedPostingList
 from compression.adaptive import AdaptivePostingListCompressor
 from compression.bitPacking import BitPackDecoder, BitPackEncoder
 from compression.elias import EliasGammaDecoder, EliasGammaEncoder
 from compression.vByte import VByteDecoder, VByteEncoder
+from utils.metrics import calculate_compressed_size, calculate_posting_list_size
 from utils.posting_list import text_to_posting_list
-
-
-def calculate_posting_list_size(posting_list: dict) -> int:
-    total = 0
-    for doc_positions in posting_list.values():
-        for positions in doc_positions.values():
-            total += len(positions) * 4
-    return total
-
-
-def calculate_compressed_size(compressed_posting_list: dict) -> int:
-    total = 0
-    for term_docs in compressed_posting_list.values():
-        for chunks in term_docs.values():
-            if isinstance(chunks, list):
-                for chunk in chunks:
-                    if isinstance(chunk, bytes):
-                        total += len(chunk)
-                    elif isinstance(chunk, dict):
-                        total += len(chunk.get("data", b""))
-            elif isinstance(chunks, bytes):
-                total += len(chunks)
-    return total
 
 
 def compress_with_fixed_algorithm(

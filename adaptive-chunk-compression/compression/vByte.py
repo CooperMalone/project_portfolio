@@ -1,5 +1,7 @@
 from typing import List, Tuple
 
+from utils.posting_list import gaps_to_positions, positions_to_gaps
+
 
 class VByteEncoder:
     @staticmethod
@@ -32,11 +34,7 @@ class VByteEncoder:
         if not positions:
             return bytes()
 
-        gaps = [positions[0]]  # First position
-        for i in range(1, len(positions)):
-            gaps.append(positions[i] - positions[i - 1])
-
-        return VByteEncoder.encode_sequence(gaps)
+        return VByteEncoder.encode_sequence(positions_to_gaps(positions))
 
 
 class VByteDecoder:
@@ -74,16 +72,7 @@ class VByteDecoder:
 
     @staticmethod
     def decode_gaps(data: bytes) -> List[int]:
-        gaps = VByteDecoder.decode_sequence(data)
-        if not gaps:
-            return []
-
-        # Reconstruct positions from gaps
-        positions = [gaps[0]]
-        for gap in gaps[1:]:
-            positions.append(positions[-1] + gap)
-
-        return positions
+        return gaps_to_positions(VByteDecoder.decode_sequence(data))
 
 
 class PostingListCompressor:

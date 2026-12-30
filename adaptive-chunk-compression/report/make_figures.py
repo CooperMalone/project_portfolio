@@ -3,7 +3,7 @@
 Run from the project root (adaptive-chunk-compression/):
     uv run --with matplotlib python report/make_figures.py
 
-Writes report/results.json and report/figures/*.pdf. The real-text results need
+Writes report/results.json and report/figures/*.pdf and *.png. The real-text results need
 data/t8.shakespeare.txt; the synthetic results need no data.
 """
 import json
@@ -15,6 +15,8 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) in sys.path:
+    sys.path.remove(str(ROOT))
 sys.path.insert(0, str(ROOT))
 
 import matplotlib
@@ -22,7 +24,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from comparisons.synthetic import (generate_clustered, generate_monotonic_gaps,
+from comparisons.synthetic import (generate_clustered, generate_mixed, generate_monotonic_gaps,
                                    generate_sparse_with_outliers, generate_uniform_small)
 from compression.bitPacking import BitPackEncoder
 from compression.elias import EliasGammaEncoder
@@ -110,9 +112,7 @@ def synthetic(seed=0):
                 "Increasing positions": generate_monotonic_gaps()}
     # Mixed: the four patterns above alternate in blocks of 1,000 values within one list,
     # the setting (dense and sparse regions in the same list) that motivates per-chunk choice.
-    gens = [lambda: generate_uniform_small(1000), lambda: generate_clustered(1000),
-            lambda: generate_sparse_with_outliers(1000), lambda: generate_monotonic_gaps(1000)]
-    datasets["Mixed"] = [v for i in range(10) for v in gens[i % 4]()]
+    datasets["Mixed"] = generate_mixed()
     out = {}
     for name, data in datasets.items():
         whole = {k: len(f(data)) for k, f in SEQ_CODECS.items()}
@@ -181,7 +181,11 @@ def plot_time(res):
 
 if __name__ == "__main__":
     FIG.mkdir(parents=True, exist_ok=True)
-    results = {"synthetic": synthetic()}
+    results_path = OUT / "results.json"
+    results = {}
+    if results_path.exists():
+        results = json.loads(results_path.read_text(encoding="utf-8"))
+    results["synthetic"] = synthetic()
     plot_synthetic(results["synthetic"])
     shakespeare = ROOT / "data" / "t8.shakespeare.txt"
     if shakespeare.exists():
@@ -190,5 +194,5 @@ if __name__ == "__main__":
         plot_time(results["shakespeare"])
     else:
         print(f"Skipping real-text results: {shakespeare} not found")
-    (OUT / "results.json").write_text(json.dumps(results, indent=2))
+    results_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
     print(json.dumps(results, indent=2))

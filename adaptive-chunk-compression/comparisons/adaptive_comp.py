@@ -10,100 +10,28 @@ Compares:
 Uses Shakespeare dataset.
 """
 
-from utils.posting_list import text_to_posting_list
-from compression.vByte import VByteEncoder, VByteDecoder
-from compression.elias import EliasGammaEncoder, EliasGammaDecoder
-from compression.bitPacking import BitPackEncoder, BitPackDecoder  # adjust if needed
+import sys
+import time
+from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) in sys.path:
+    sys.path.remove(str(ROOT))
+sys.path.insert(0, str(ROOT))
+
+from chunk.adaptiveChunk import AdaptiveChunkedPostingList
 from chunk.fixedChunk import ChunkedPostingList
-from chunk.adaptiveChunk import AdaptiveChunkedPostingList, get_default_codecs
+from compression.bitPacking import BitPackDecoder, BitPackEncoder
+from compression.elias import EliasGammaDecoder, EliasGammaEncoder
+from compression.vByte import VByteDecoder, VByteEncoder
+from utils.metrics import (
+    calculate_compressed_size,
+    calculate_posting_list_size,
+    print_compression_results,
+)
+from utils.posting_list import text_to_posting_list
 
 
-# =========================
-# Size Helpers (unchanged)
-# =========================
-def calculate_posting_list_size(posting_list):
-    total = 0
-    for doc_pos in posting_list.values():
-        for positions in doc_pos.values():
-            total += len(positions) * 4
-    return total
-
-# def calculate_compressed_size(compressed_posting_list):
-#     total = 0
-#     metadata_bytes = 0
-#
-#     for term_docs in compressed_posting_list.values():
-#         for chunks in term_docs.values():
-#
-#             for chunk in chunks:
-#                 if isinstance(chunk, dict):
-#                     data = chunk["data"]
-#                     codec = chunk["codec"]
-#
-#                     # --- DATA SIZE ---
-#                     if isinstance(data, bytes):
-#                         total += len(data)
-#                     elif isinstance(data, list):
-#                         total += len(data) * 4
-#                     else:
-#                         total += len(data)
-#
-#                     # --- METADATA SIZE ---
-#                     # Assume 1 byte to store codec ID (realistic encoding)
-#                     metadata_bytes += 1
-#
-#                 else:
-#                     # non-adaptive case
-#                     if isinstance(chunk, bytes):
-#                         total += len(chunk)
-#
-#     return total + metadata_bytes, metadata_bytes
-
-def calculate_compressed_size(compressed_posting_list):
-    total = 0
-    for term_docs in compressed_posting_list.values():
-        for chunks in term_docs.values():
-
-            if isinstance(chunks, list):
-                for chunk in chunks:
-                    # Adaptive case: also count the 1-byte codec ID stored with each chunk
-                    if isinstance(chunk, dict):
-                        data = chunk["data"]
-                        total += 1
-                    else:
-                        data = chunk
-
-                    if isinstance(data, bytes):
-                        total += len(data)
-                    elif isinstance(data, list):
-                        total += len(data) * 4
-                    else:
-                        total += len(data)
-
-            elif isinstance(chunks, bytes):
-                total += len(chunks)
-
-    return total
-
-
-def print_compression_results(name, original_size, compressed_size, chunk_size, time):
-    ratio = compressed_size / original_size if original_size > 0 else 0.0
-    reduction = 100 * (1 - ratio)
-
-    print(f"\n{name} (chunk_size={chunk_size})")
-    print("-" * 60)
-    print(f"Original size: {original_size:,} bytes")
-    print(f"Compressed size: {compressed_size:,} bytes")
-    print(f"Compression ratio: {ratio:.4f}")
-    print(f"Size reduction: {reduction:.1f}%")
-    print(f"Compression time: {time:.4f}")
-    return ratio
-
-
-# =========================
-# Main Comparison
-# =========================
 def adaptiveComparison():
     print("Reading Shakespeare text...")
     with open("data/t8.shakespeare.txt", "r", encoding="utf-8") as f:
@@ -128,7 +56,6 @@ def adaptiveComparison():
     print(f"Original size: {original_bytes:,} bytes")
 
     chunk_sizes = [50, 100, 200, 500]
-
     results = []
 
     for chunk_size in chunk_sizes:
@@ -140,19 +67,19 @@ def adaptiveComparison():
         vbyte = ChunkedPostingList(
             chunk_size,
             VByteEncoder.encode_gaps,
-            VByteDecoder.decode_gaps
+            VByteDecoder.decode_gaps,
         )
 
         elias = ChunkedPostingList(
             chunk_size,
             EliasGammaEncoder.encode_gaps,
-            EliasGammaDecoder.decode_gaps
+            EliasGammaDecoder.decode_gaps,
         )
 
         bitpack = ChunkedPostingList(
             chunk_size,
             BitPackEncoder.encode_gaps,
-            BitPackDecoder.decode_gaps
+            BitPackDecoder.decode_gaps,
         )
 
         # ===== Adaptive =====
@@ -165,7 +92,6 @@ def adaptiveComparison():
         adaptive = AdaptiveChunkedPostingList(chunk_size, codecs)
 
         # ===== Run Compression =====
-        import time
         start = time.perf_counter()
         vbyte_c = vbyte.compress(posting_list)
         v_t = time.perf_counter() - start
@@ -217,7 +143,7 @@ def adaptiveComparison():
             "elias": e_r,
             "bitpack": b_r,
             "adaptive": a_r,
-            "winner": winner
+            "winner": winner,
         })
 
     # ===== Summary =====

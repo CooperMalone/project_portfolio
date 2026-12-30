@@ -1,5 +1,7 @@
 class FixedChunker:
-    def __init__(self, chunk_size):
+    def __init__(self, chunk_size: int):
+        if chunk_size <= 0:
+            raise ValueError("chunk_size must be positive")
         self.chunk_size = chunk_size
 
     def chunk(self, data):

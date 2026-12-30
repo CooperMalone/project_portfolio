@@ -1,4 +1,5 @@
 # models/scnn.py
+import warnings
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -32,32 +33,27 @@ class SCNNPass(nn.Module):
 
     def _sweep_rows(self, x: torch.Tensor, reverse: bool = False):
         # x: B,C,H,W   -> functional accumulation along width
-        B, C, H, W = x.shape
+        _, _, _, W = x.shape
         out = x
         rng = range(W - 1) if not reverse else range(W - 1, 0, -1)
-        # We update column i+1 (or i-1 when reverse) from its neighbor.
+        # Update column k+1 (or k-1 when reverse) from slice k.
         for k in rng:
-            i_src = k if not reverse else k
             i_tgt = k + 1 if not reverse else k - 1
-            # neighbor slice to propagate from: B,C,H,1
-            src = out[..., i_src : i_src + 1]
-            src = src.contiguous()
-            msg = self.conv(self.act(src))  # B,C,H,1
-            # add message at column i_tgt using one-hot mask (no in-place)
+            src = out[..., k : k + 1].contiguous()  # B,C,H,1
+            msg = self.conv(self.act(src))          # B,C,H,1
             col_mask = _onehot_col(W, i_tgt, out.device, out.dtype)  # 1,1,1,W
-            out = out + msg * col_mask  # broadcast multiply -> add
+            out = out + msg * col_mask
         return out
 
     def _sweep_cols(self, x: torch.Tensor, reverse: bool = False):
         # x: B,C,H,W   -> functional accumulation along height
-        B, C, H, W = x.shape
+        _, _, H, _ = x.shape
         out = x
         rng = range(H - 1) if not reverse else range(H - 1, 0, -1)
         for k in rng:
-            j_src = k if not reverse else k
             j_tgt = k + 1 if not reverse else k - 1
-            src = out[:, :, j_src : j_src + 1, :]  # B,C,1,W
-            msg = self.conv(self.act(src))         # B,C,1,W
+            src = out[:, :, k : k + 1, :]           # B,C,1,W
+            msg = self.conv(self.act(src))          # B,C,1,W
             row_mask = _onehot_row(H, j_tgt, out.device, out.dtype)  # 1,1,H,1
             out = out + msg * row_mask
         return out
@@ -75,13 +71,23 @@ class SCNNPass(nn.Module):
 
 class SCNNNet(nn.Module):
     """
-    ResNet-18 backbone -> reduce -> SCNN pass -> refine -> 1x1 head
-    -> upsample logits to exactly match input size
+    ResNet-18 backbone (stride 32) -> reduce -> SCNN pass -> refine -> 1x1 head
+    -> bilinearly upsample logits to match the input spatial size.
+
+    Note: ``up_factor`` defaults to 32 (matching ResNet-18 C5 stride) and is
+    kept for call-site compatibility; forward() always upsamples directly to
+    the input (H, W).
     """
     def __init__(self, rows: bool = True, cols: bool = True,
-                 up_factor: int = 8,            # accepted but ignored
+                 up_factor: int = 32,
                  pretrained_backbone: bool = True):
         super().__init__()
+        if up_factor != 32:
+            warnings.warn(
+                f"SCNNNet uses ResNet-18 C5 (stride 32) and upsamples to input size; "
+                f"ignoring up_factor={up_factor}.",
+                stacklevel=2,
+            )
         self.backbone = ResNet18Feature(pretrained=pretrained_backbone)
         mid = 128
 

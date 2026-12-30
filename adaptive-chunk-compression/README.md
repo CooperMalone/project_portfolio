@@ -43,7 +43,8 @@ Compressing the full index took 1.81 s with adaptive against 0.31 s with vByte (
 | **Elias gamma** | Unary length prefix plus binary suffix, written as one continuous bitstream across byte boundaries | [`compression/elias.py`](./compression/elias.py) |
 | **Bit packing** | Subtract the block minimum, then pack every value at the smallest width that fits the largest; 9-byte header | [`compression/bitPacking.py`](./compression/bitPacking.py) |
 | **Fixed chunking** | Split a list into equal blocks and compress each independently, which allows partial decoding | [`chunk/fixedChunk.py`](./chunk/fixedChunk.py) |
-| **Adaptive** | For each chunk, try every codec, keep the smallest, and store a 1-byte codec ID | [`chunk/adaptiveChunk.py`](./chunk/adaptiveChunk.py) |
+| **Adaptive (fixed chunks)** | For each fixed-size chunk, try every codec, keep the smallest, and store a 1-byte codec ID (used in benchmarks and paper) | [`chunk/adaptiveChunk.py`](./chunk/adaptiveChunk.py) |
+| **Adaptive (heuristic chunks)** | Experimental variable-size chunker that splits on gap-distribution boundaries before per-chunk codec selection | [`compression/adaptive.py`](./compression/adaptive.py) |
 
 ## Running it
 
@@ -52,10 +53,10 @@ Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 ```bash
 git clone https://github.com/CooperMalone/project_portfolio.git
 cd project_portfolio/adaptive-chunk-compression
-uv sync
+uv sync --extra dev
 
 uv run python main.py          # synthetic benchmark (no downloads needed)
-uv run python -m pytest        # 98 unit tests, round-trip correctness for every codec
+uv run python -m pytest        # 127 unit tests, round-trip correctness for every codec
 ```
 
 To reproduce every number and figure in the paper, put [`t8.shakespeare.txt`](https://ocw.mit.edu/ans7870/6/6.006/s08/lecturenotes/files/t8.shakespeare.txt) in `data/` and run:
@@ -70,11 +71,11 @@ The paper's LaTeX source is in [`report/report.tex`](./report/report.tex).
 
 ```text
 adaptive-chunk-compression/
-├── compression/   # vByte, Elias gamma, bit packing, adaptive compressor
-├── chunk/         # fixed and adaptive chunking
+├── compression/   # vByte, Elias gamma, bit packing, experimental variable-size adaptive compressor
+├── chunk/         # fixed-size chunking and per-chunk adaptive compressor (used in benchmarks & paper)
 ├── comparisons/   # benchmark scripts (synthetic and real text)
-├── utils/         # posting-list construction, data loading, timing
-├── tests/         # pytest suite
+├── utils/         # posting-list construction, data loading, size & reporting helpers
+├── tests/         # pytest suite (127 tests)
 ├── report/        # paper source, figure script, results.json, figures
 ├── main.py        # entry point (synthetic benchmark)
 └── report.pdf     # the paper

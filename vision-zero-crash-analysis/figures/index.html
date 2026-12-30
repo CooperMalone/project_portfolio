@@ -593,6 +593,7 @@
       <a class="nav-link" href="#hotspots">Hotspots</a>
       <a class="nav-link" href="#conditions">Conditions</a>
       <a class="nav-link" href="#drivers">Drivers</a>
+      <a class="nav-link" href="#map-layers">Map Layers</a>
       <a class="nav-link" href="#implications">Implications</a>
       <a class="nav-link" href="#methods">Methods</a>
     </nav>
@@ -936,8 +937,8 @@
           <button class="fig-tab active" data-img="conditions_svd.png" data-cap="SVD Pattern 1 (29% of variance): sorts the 47 highest-crash locations from weekend, dark/lit hotspots (top) to weekday, daylight hotspots (bottom)." type="button">SVD Pattern 1 (Day vs. Night)</button>
           <button class="fig-tab" data-img="conditions_svd_pattern2.png" data-cap="SVD Pattern 2 (23% of variance): separates clear, dry evening hotspots (top) from cloudy, wet, and snowy/icy daytime hotspots (bottom). South St & S 27th St (35% snowy/icy), O St & 9th St (23%), and Adams St & N 14th St (18%) far exceed the 5% hotspot average, while Old Cheney Rd & S 14th St hits 33% wet roads (vs. 10% average)." type="button">SVD Pattern 2 (Weather · 23%)</button>
           <button class="fig-tab" data-img="conditions_svd_explained.png" data-cap="Plain-language guide explaining how to read the two main SVD condition patterns across hotspots." type="button">How to Read the SVD</button>
-          <button class="fig-tab" data-img="KSI%20by%20Light.png" data-cap="2025 KSI crashes by light condition: 57.8% occurred in daylight, while 37.3% occurred in darkness (29.4% lighted, 5.9% unlighted, 2.0% unknown lighting) and 4.9% at dawn/dusk." type="button">KSI by Light</button>
-          <button class="fig-tab" data-img="KSI%20by%20Weather.png" data-cap="2025 KSI crashes by weather condition: 73.5% occurred in clear weather and 16.7% under cloudy skies; only 9.8% happened during rain, snow, or freezing drizzle." type="button">KSI by Weather</button>
+          <button class="fig-tab" data-img="ksi_by_light.png" data-cap="2025 KSI crashes by light condition: 57.8% occurred in daylight, while 37.3% occurred in darkness (29.4% lighted, 5.9% unlighted, 2.0% unknown lighting) and 4.9% at dawn/dusk." type="button">KSI by Light</button>
+          <button class="fig-tab" data-img="ksi_by_weather.png" data-cap="2025 KSI crashes by weather condition: 73.5% occurred in clear weather and 16.7% under cloudy skies; only 9.8% happened during rain, snow, or freezing drizzle." type="button">KSI by Weather</button>
         </div>
         <div class="fig-stage">
           <img id="img-sec3" src="conditions_svd.png" alt="SVD heat map sorting Lincoln crash hotspots from weekend nights to weekday daytime" class="zoomable" />
@@ -1236,7 +1237,7 @@
         <p class="sec-desc">
           Every table, chart, and interactive map on this site is built directly from Lincoln Transportation and Utilities' (LTU)
           2025 crash spreadsheet (6,776 rows &times; 137 fields; 18 people killed, 93 suspected serious injuries, 1,301 minor,
-          and 913 possible injuries) via reproducible Python and R scripts so future annual updates (2026+) can be regenerated in minutes.
+          and 913 possible injuries) via reproducible Python scripts so future annual updates (2026+) can be regenerated in minutes.
         </p>
       </div>
     </div>
@@ -1289,7 +1290,7 @@
     <div>
       <strong style="color:var(--text)">Connecting the Dots · Lincoln Vision Zero 2025 Update</strong><br />
       Updating the <em>Safe Streets Lincoln Vision Zero Action Plan</em> (2014–2023) · Cooper Malone, Linda Ngo, and Sophia Thompson · MATH 435, University of Nebraska–Lincoln.<br />
-      Crash records provided by the City of Lincoln (Jan 1 – Dec 31, 2025). Page generated December 18, 2026.
+      Crash records provided by the City of Lincoln (Jan 1 – Dec 31, 2025). Page generated December 29, 2026.
     </div>
     <div class="foot-links">
       <a href="crash_map.html">2D Map</a>

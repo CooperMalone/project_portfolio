@@ -8,7 +8,7 @@ In March 2026 the City of Lincoln adopted the *Safe Streets Lincoln Vision Zero 
 
 The analysis centers on **KSI crashes**, those in which someone was **k**illed or **s**eriously **i**njured. In 2025 there were **102 KSI crashes**: 17 fatal crashes (18 people killed) and 85 serious-injury-only crashes (93 people seriously injured).
 
-- **▶ [Open the live project site](https://lincoln-crash-map-2025.pages.dev/)**
+- **▶ [Open the live project site](https://lincoln-crash-map-2025.pages.dev/)** *(or open [`figures/index.html`](./figures/index.html))*
 - **▶ [Launch the 2D interactive crash map](https://lincoln-crash-map-2025.pages.dev/crash_map.html)** *(or download [`figures/crash_map.html`](./figures/crash_map.html))*
 - **▶ [Launch the 3D extruded crash map](https://lincoln-crash-map-2025.pages.dev/3d.html)** *(MapLibre GL JS + Deck.gl; or download [`figures/3d.html`](./figures/3d.html))*
 - **▶ [Read the full project report (PDF)](https://lincoln-crash-map-2025.pages.dev/Connecting_the_Dots_Report.pdf)** *(also included at [`figures/Connecting_the_Dots_Report.pdf`](./figures/Connecting_the_Dots_Report.pdf))*
@@ -30,7 +30,7 @@ Each 2025 benchmark was tested against the Action Plan's 10-year value (2014–2
 | KSI crashes with a male road user (known gender) | 60.4% | 72.3% (68/94) | 0.011 | Higher, borderline after Bonferroni |
 | KSI crashes involving a motorcyclist | 19.0% | 13.7% (14/102) | 0.11 | Consistent with Action Plan |
 | KSI crashes involving a bicyclist | 6.0% | 4.9% (5/102) | 0.42 | Consistent with Action Plan |
-| KSI crashes on the High Risk Network | 58.1% | 52.0% (53/102) | 0.12 | Consistent with Action Plan |
+| KSI in High Risk Network tier | 58.1% | 52.0% (53/102) | 0.12 | Consistent with Action Plan |
 | Intersection KSI at a signalized intersection* | 55.5% | 49.2% (31/63) | 0.19 | Consistent with Action Plan |
 
 \*Per written confirmation from City staff, the Action Plan's 55.5% signalized figure is compared on an intersection-KSI basis (31 of 63 intersection KSI crashes in 2025).
@@ -47,7 +47,7 @@ Of the top 25 intersections by excess crashes, **17 also rank in the top 25 by r
 
 ### 3. Hotspot SVD splits Lincoln's 47 busiest locations by time of day and weather
 
-An SVD of all **47 locations with 15 or more crashes** (excluding citywide alley code `LOCKEY 2`) across 18 external-condition shares (five equally weighted blocks: weather, road surface, lighting, time of day, and day of week) explains **52% of variation** in its first two orthogonal patterns:
+An SVD of all **47 locations with 15 or more crashes** (excluding citywide alley code `LOCKEY 2`) across 18 external-condition shares (five equally weighted blocks: weather, road surface, lighting, time of day, and day of week) explains **52.6% of variation** (52% when summing rounded 29% + 23% as reported in the PDF) in its first two orthogonal patterns:
 
 - **Pattern 1 (29% of variance):** separates weekend, after-dark hotspots (W A St & S Folsom St, O St & 9th St, Cornhusker Hwy & N 27th St) from weekday, daylight commuter intersections (L St & S 70th St, Old Cheney Rd & S 84th St).
 - **Pattern 2 (23% of variance):** separates clear, dry evening hotspots from cloudy, wet, and snowy/icy daytime hotspots, flagging South St & S 27th St (**35%** snowy/icy roads), O St & 9th St (**23%**), and Adams St & N 14th St (**18%**) vs. a 5% average, plus Old Cheney Rd & S 14th St at **33% wet roads** (vs. 10% average).
@@ -65,7 +65,7 @@ An SVD of all **47 locations with 15 or more crashes** (excluding citywide alley
 | Question | Method | Script |
 |---|---|---|
 | Do the Action Plan's statistics still hold? | One-sided **binomial** tests for shares, an exact **Poisson** test for annual KSI count, and Bonferroni correction across 7 tests | [`city_comparison_tests.py`](./analysis/city_comparison_tests.py), [`ksi_share_by_mode.py`](./analysis/ksi_share_by_mode.py), [`ksi_by_gender_mode.py`](./analysis/ksi_by_gender_mode.py), [`signalized_ksi.py`](./analysis/signalized_ksi.py) |
-| Does the High Risk Network still capture KSI crashes? | Rebuilt systemic risk scoring from road class (0–3), ADT (0–3), and control or lane geometry (0–2), scored 0–8 and split into High (6–8), Moderate (3–5), and Low (0–2) tiers | [`high_risk_network.py`](./analysis/high_risk_network.py), [`high_risk_network_scoring.py`](./analysis/high_risk_network_scoring.py) |
+| Does the High Risk Network still capture KSI crashes? | Rebuilt systemic risk scoring from road class (0–3), ADT (0–3), and control or lane geometry (0–2), scored 0–8 and split into High (6–8), Moderate (3–5), and Low (0–2) tiers (scoring diagram: [`high_risk_network_scoring.png`](./figures/high_risk_network_scoring.png)) | [`high_risk_network.py`](./analysis/high_risk_network.py), [`high_risk_network_scoring.py`](./analysis/high_risk_network_scoring.py) |
 | Which intersections are riskier than their traffic explains? | Safety performance functions μ = e<sup>a</sup>·ADT<sup>b</sup>, fit by **maximum likelihood** to a **zero-truncated negative binomial**, since zero-crash intersections are absent from the crash file. **Empirical Bayes** shrinkage (*Highway Safety Manual*) guards against regression to the mean | [`adt_rates.py`](./analysis/adt_rates.py) |
 | Do hotspots differ in *when* and *under what conditions* crashes happen? | Matrix of 47 locations × 18 condition shares, centered with equal variance per block, then a **singular value decomposition** checked against KSI share via Spearman correlation | [`conditions_svd.py`](./analysis/conditions_svd.py) |
 | Where are crashes concentrated? | Static maps, location rankings, a full project overview site, a 2D **Leaflet** map (five layers, Top 10/25/50 raw & Empirical Bayes excess, HRN tiers, live charts, CSV export, Street View popups), and a companion **3D MapLibre + Deck.gl** view extruding each intersection by crash count & severity with floating KSI beacons and 3D buildings | [`crash_map.py`](./analysis/crash_map.py), [`build_3d_map.py`](./analysis/build_3d_map.py), [`build_site.py`](./analysis/build_site.py) |
@@ -85,21 +85,37 @@ I wrote the Python analysis pipeline, project website, and interactive crash map
 
 ## Reproducing
 
-The raw crash records came from the City of Lincoln and are **not included** in this repository. With the spreadsheet saved as `2025CrashData.xlsx` in this folder, each script rebuilds its outputs in `figures/`:
+The raw crash records came from the City of Lincoln and are **not included** in this repository. Place the spreadsheet at `vision-zero-crash-analysis/2025CrashData.xlsx`, install dependencies from [`requirements.txt`](./requirements.txt), and run the pipeline in order so downstream CSV and HTML inputs are present:
 
 ```bash
 cd vision-zero-crash-analysis
-uv run --with pandas --with openpyxl --with matplotlib --with contextily --with scipy python analysis/crash_map.py
-uv run python analysis/build_3d_map.py
-uv run --with pandas python analysis/build_site.py
+pip install -r requirements.txt
+
+# 1. Core tables & charts (high_risk_network.py must run before city_comparison_tests.py)
+python analysis/high_risk_network.py
+python analysis/high_risk_network_scoring.py
+python analysis/ksi_by_gender_mode.py
+python analysis/ksi_share_by_mode.py
+python analysis/signalized_ksi.py
+python analysis/city_comparison_tests.py
+
+# 2. Traffic-adjusted Empirical Bayes ranking, hotspot SVD, and 2D crash map
+python analysis/adt_rates.py
+python analysis/conditions_svd.py
+python analysis/crash_map.py
+
+# 3. Companion 3D map (reads cleaned data from figures/crash_map.html) and overview site
+python analysis/build_3d_map.py
+python analysis/build_site.py
 ```
 
-Every script lists its exact `uv run` command in its docstring.
+Every script also lists its standalone `uv run` command in its docstring, and shared Excel/KSI loading lives in [`analysis/crash_data.py`](./analysis/crash_data.py).
 
 ## Structure
 
 ```text
 vision-zero-crash-analysis/
+├── 2025CrashData.xlsx                           # (Not committed) raw City crash workbook for reproduction
 ├── analysis/                                    # Python scripts + HTML templates for 2D/3D maps & site
 ├── figures/                                     # Charts, CSV tables, project site, 2D/3D maps & PDFs
 │   ├── index.html                               # Project overview site
@@ -108,5 +124,7 @@ vision-zero-crash-analysis/
 │   ├── Connecting_the_Dots_Report.pdf                       # Final written project report
 │   ├── Connecting_the_Dots_Presentation.pdf                 # Final presentation slides
 │   └── Safe_Streets_Lincoln_Vision_Zero_Action_Plan.pdf     # City of Lincoln 2014–2023 Action Plan
-└── DATA_DICTIONARY.md                           # The 25 fields used, code lists, and City staff guidance
+├── DATA_DICTIONARY.md                           # Fields used, code lists, and City staff guidance
+├── README.md                                    # Project overview, key findings, and reproduction guide
+└── requirements.txt                             # Python dependencies for analysis/ scripts
 ```

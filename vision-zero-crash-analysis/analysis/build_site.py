@@ -42,7 +42,8 @@ def build_tests_rows(tests_df):
         src_html = f' <span class="src-ref">Action Plan {html.escape(src)}</span>' if src else ""
         is_count = pd.isna(r["city_pct"])
         if is_count:
-            plan_str = "130.5 / yr"
+            m_lam = re.search(r"lambda=([0-9]+(?:\.[0-9]+)?)", str(r.get("test", "")))
+            plan_str = f"{m_lam.group(1)} / yr" if m_lam else "—"
             val_str = f"<b>{int(r['count_2025'])}</b>"
         else:
             plan_str = f"{float(r['city_pct']):.1f}%"

@@ -17,14 +17,13 @@ Run from the repo root:
     uv run --with pandas --with openpyxl --with matplotlib python analysis/signalized_ksi.py
 """
 
-from pathlib import Path
-
 import matplotlib.pyplot as plt
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent
-FIG = ROOT / "figures" / "signalized_ksi.png"
-TABLE = ROOT / "figures" / "signalized_ksi.csv"
+from crash_data import FIG as FIG_DIR, ROOT, load_ksi
+
+FIG = FIG_DIR / "signalized_ksi.png"
+TABLE = FIG_DIR / "signalized_ksi.csv"
 
 CITY_SIGNAL_PCT = 55.5
 CRASH_CONTROL = {1: "No control", 2: "Signal", 3: "All-way stop", 4: "Partial stop",
@@ -33,8 +32,7 @@ LOCKEY_CONTROL = {1: "Signal", 2: "Stop", 3: "Yield", 4: "No control", 5: "Round
 
 
 def main():
-    df = pd.read_excel(ROOT / "2025CrashData.xlsx")
-    ksi = df[(df["# of Fatalities (1)"] > 0) | (df["# of Suspected Serious Injuries (2)"] > 0)]
+    ksi = load_ksi()
     n = len(ksi)
 
     by_crash = ksi["Intersection Control Code"].map(CRASH_CONTROL).fillna("Other / blank")

@@ -1007,6 +1007,10 @@
   let orbiting = false;
   let orbitRaf = null;
   let restoringState = false;
+  let userMovedView = false;
+  let suppressMoveSync = false;
+  let mapReady = false;
+  let viewSyncTimer = null;
   let filterTick = 0;
 
   let lastFiltered = [];
@@ -1161,7 +1165,14 @@
   map.on('pitchend', () => updatePitchButton());
   map.on('style.load', () => { ensure3DBuildings(); refreshOverlay(); });
   map.on('styledata', () => { if (!map.getLayer('3d-buildings')) ensure3DBuildings(); });
-  map.on('load', () => { ensure3DBuildings(); refreshOverlay(); });
+  map.on('load', () => { mapReady = true; ensure3DBuildings(); refreshOverlay(); });
+  map.on('moveend', () => {
+    updatePitchButton();
+    if (!mapReady || restoringState || orbiting || suppressMoveSync) return;
+    userMovedView = true;
+    clearTimeout(viewSyncTimer);
+    viewSyncTimer = setTimeout(() => syncHash(), 180);
+  });
 
   // ==================== POPUP BUILDERS (MATCH 2D MAP) ====================
   function showPopup(lon, lat, html) {
@@ -2003,20 +2014,30 @@
   let searchItems = [];
   let searchIdx = -1;
 
+  function findMatches(q) {
+    q = q.trim().toLowerCase();
+    if (!q) return [];
+    const words = q.split(/[\s&/,-]+/).filter(Boolean);
+    if (!words.length) return [];
+    const exact = [], prefix = [], substr = [];
+    for (const p of SEARCH_PLACES) {
+      if (p.lower === q) { exact.push(p); continue; }
+      if (words.every(w => p.tokens.some(t => t.startsWith(w)))) {
+        if (prefix.length < 16) prefix.push(p);
+      } else if (substr.length < 8 && words.every(w => p.lower.includes(w))) {
+        substr.push(p);
+      }
+    }
+    return [...exact, ...prefix, ...substr].slice(0, 12);
+  }
+
   function renderSearch() {
-    const q = searchInput.value.trim().toLowerCase();
+    const q = searchInput.value.trim();
     searchClear.classList.toggle('show', q.length > 0);
     $('search-kbd').style.display = q.length ? 'none' : 'inline';
     if (!q) { searchRes.classList.remove('open'); searchItems = []; return; }
 
-    const words = q.split(/[\s&/,-]+/).filter(Boolean);
-    const hits = [];
-    for (const p of SEARCH_PLACES) {
-      if (words.every(w => p.lower.includes(w))) {
-        hits.push(p);
-        if (hits.length >= 12) break;
-      }
-    }
+    const hits = findMatches(q);
     searchItems = hits;
     searchIdx = hits.length ? 0 : -1;
     searchRes.innerHTML = hits.length
@@ -2130,7 +2151,10 @@
   $('btn-orbit').addEventListener('click', () => setOrbit(!orbiting));
   function resetView() {
     if (orbiting) setOrbit(false);
+    userMovedView = false;
+    suppressMoveSync = true;
     map.flyTo({ ...DEFAULT_VIEW, duration: 700 });
+    map.once('moveend', () => { suppressMoveSync = false; syncHash(); });
   }
   $('btn-home').addEventListener('click', () => { resetView(); toast('Camera reset to Lincoln'); });
 
@@ -2233,18 +2257,22 @@
       if (checked.length < g.options.length) p.set(g.id, checked.join(','));
     }
 
-    if (forceView) {
+    if (forceView || userMovedView) {
       const c = map.getCenter();
-      p.set('view', `${c.lat.toFixed(4)},${c.lng.toFixed(4)},${map.getZoom().toFixed(1)}`);
+      p.set('view', `${c.lat.toFixed(4)},${c.lng.toFixed(4)},${map.getZoom().toFixed(1)},${Math.round(map.getPitch())},${Math.round(map.getBearing())}`);
     }
 
     const qs = p.toString();
-    const nextUrl = window.location.pathname + (qs ? `#${qs}` : '');
+    const nextUrl = (window.location.pathname + window.location.search) + (qs ? `#${qs}` : '');
     try { window.history.replaceState(null, '', nextUrl); } catch (_) {}
 
     const p2d = new URLSearchParams(p);
     for (const [k, v] of Object.entries(preserved2D)) {
       if (!p2d.has(k)) p2d.set(k, v);
+    }
+    if (p2d.has('view')) {
+      const vp = p2d.get('view').split(',');
+      if (vp.length >= 3) p2d.set('view', vp.slice(0, 3).join(','));
     }
     p2d.set('theme', currentTheme);
     const qs2d = p2d.toString();
@@ -2349,8 +2377,12 @@
     const vw = p.get('view');
     if (vw) {
       const parts = vw.split(',').map(Number);
-      if (parts.length === 3 && parts.every(Number.isFinite) && parts[2] >= 8 && parts[2] <= 19) {
-        map.jumpTo({ center: [parts[1], parts[0]], zoom: parts[2], pitch: 50, bearing: -18 });
+      if ((parts.length === 3 || parts.length === 5) && parts.every(Number.isFinite) && parts[2] >= 8 && parts[2] <= 19) {
+        const pitch = parts.length === 5 ? Math.max(0, Math.min(70, parts[3])) : DEFAULT_VIEW.pitch;
+        const bearing = parts.length === 5 ? parts[4] : DEFAULT_VIEW.bearing;
+        map.jumpTo({ center: [parts[1], parts[0]], zoom: parts[2], pitch, bearing });
+        userMovedView = true;
+        updatePitchButton();
       }
     }
 

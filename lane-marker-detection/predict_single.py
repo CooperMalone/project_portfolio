@@ -1,36 +1,51 @@
-# predict_single.py
-import torch, cv2, numpy as np, os
+import argparse
+import os
+
+import cv2
+import numpy as np
+import torch
+
+from config import cfg
+from datasets.tusimple import IMAGENET_MEAN, IMAGENET_STD
 from models.scnn import SCNNNet
 from utils.visualize import save_pred_overlay
 
-# === SETTINGS ===
-root = "/work/cse479/cooperm/data/culane"
-rel_path = "driver_23_30frame/05171102_0766.MP4/03590.jpg"
-checkpoint = "/work/cse479/cooperm/runs/scnn_120251116_181642/ep96.pth"
-out_path = "/work/cse479/cooperm/predict_1.png"
 
-# === LOAD MODEL ===
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-model = SCNNNet(rows=True, cols=True, up_factor=8, pretrained_backbone=False).to(device)
-ckpt = torch.load(checkpoint, map_location=device)
-model.load_state_dict(ckpt["model"])
-model.eval()
+def main():
+    parser = argparse.ArgumentParser(description="Run single-image SCNN lane mask inference.")
+    parser.add_argument("--image", required=True, help="Path to input RGB/BGR image.")
+    parser.add_argument("--ckpt", required=True, help="Path to model checkpoint (.pth).")
+    parser.add_argument("--out", default="predict.png", help="Path to output overlay PNG.")
+    parser.add_argument("--thresh", type=float, default=0.5, help="Sigmoid threshold for lane pixels.")
+    args = parser.parse_args()
 
-# === LOAD IMAGE ===
-img_path = os.path.join(root, "images", rel_path)
-img = cv2.imread(img_path, cv2.IMREAD_COLOR)
-img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-img_resized = cv2.resize(img, (800, 288), interpolation=cv2.INTER_LINEAR)
-inp = img_resized.astype(np.float32) / 255.0
-mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-std  = np.array([0.229, 0.224, 0.225], dtype=np.float32)
-inp = (inp - mean) / std
-inp = np.transpose(inp, (2,0,1))[None, ...]
-inp = torch.from_numpy(inp).float().to(device)
+    if not os.path.exists(args.ckpt):
+        raise FileNotFoundError(f"Checkpoint not found: {args.ckpt}")
 
-# === PREDICT ===
-with torch.no_grad():
-    logits = model(inp)
-save_pred_overlay(inp.cpu(), logits.cpu(), out_path)
+    img_bgr = cv2.imread(args.image, cv2.IMREAD_COLOR)
+    if img_bgr is None:
+        raise FileNotFoundError(f"Could not read image: {args.image}")
 
-print(f"✅ Saved overlay to {out_path}")
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = SCNNNet(rows=True, cols=True, pretrained_backbone=False).to(device)
+    ckpt = torch.load(args.ckpt, map_location=device)
+    state_dict = ckpt["model"] if isinstance(ckpt, dict) and "model" in ckpt else ckpt
+    model.load_state_dict(state_dict, strict=True)
+    model.eval()
+
+    img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
+    img_resized = cv2.resize(img_rgb, (cfg.img_width, cfg.img_height), interpolation=cv2.INTER_LINEAR)
+    inp = img_resized.astype(np.float32) / 255.0
+    inp = (inp - IMAGENET_MEAN) / IMAGENET_STD
+    inp = np.transpose(inp, (2, 0, 1))[None, ...]
+    inp_tensor = torch.from_numpy(inp).float().to(device)
+
+    with torch.no_grad():
+        logits = model(inp_tensor)
+    save_pred_overlay(inp_tensor.cpu(), logits.cpu(), args.out, thresh=args.thresh)
+
+    print(f"Saved overlay to {args.out}")
+
+
+if __name__ == "__main__":
+    main()

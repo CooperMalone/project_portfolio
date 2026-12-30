@@ -13,13 +13,14 @@ Run from the repo root:
     uv run --with pandas --with openpyxl --with matplotlib python analysis/ksi_by_gender_mode.py
 """
 
-from pathlib import Path
+import warnings
 
 import matplotlib.pyplot as plt
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "figures" / "ksi_by_gender_mode.png"
+from crash_data import FIG, ROOT, load_ksi
+
+OUT = FIG / "ksi_by_gender_mode.png"
 
 MODES = {  # Type of NMV Involved -> (label, matching `Type of Veh N` values)
     "Ped": ("Pedestrian", None),
@@ -36,7 +37,11 @@ def mode_and_gender(row):
     nmv = row["Type of NMV Involved"]
     if pd.isna(nmv):
         return "Motor vehicle", row["Driver 1 Sex"]
-    label, veh_types = MODES.get(nmv, ("Scooter / ATV", None))
+    key = str(nmv).strip()
+    if key not in MODES:
+        warnings.warn(f"Unexpected Type of NMV Involved value: {nmv!r}", stacklevel=2)
+        return "Scooter / ATV", None
+    label, veh_types = MODES[key]
     if veh_types is None:
         return label, row["Ped Sex"]
     for n in (1, 2, 3):
@@ -46,8 +51,7 @@ def mode_and_gender(row):
 
 
 def main():
-    df = pd.read_excel(ROOT / "2025CrashData.xlsx")
-    ksi = df[(df["# of Fatalities (1)"] > 0) | (df["# of Suspected Serious Injuries (2)"] > 0)]
+    ksi = load_ksi()
 
     pairs = ksi.apply(mode_and_gender, axis=1, result_type="expand")
     pairs.columns = ["mode", "gender"]

@@ -64,3 +64,25 @@ def get_term_gaps(
             gaps[doc_id] = doc_gaps
 
     return gaps
+
+
+def positions_to_gaps(positions: List[int]) -> List[int]:
+    """Convert sorted positions into gap-encoded integers (keeping the first position)."""
+    if not positions:
+        return []
+
+    gaps = [positions[0]]
+    for index in range(1, len(positions)):
+        gaps.append(positions[index] - positions[index - 1])
+    return gaps
+
+
+def gaps_to_positions(gaps: List[int]) -> List[int]:
+    """Reconstruct sorted positions from gap-encoded integers."""
+    if not gaps:
+        return []
+
+    positions = [gaps[0]]
+    for gap in gaps[1:]:
+        positions.append(positions[-1] + gap)
+    return positions

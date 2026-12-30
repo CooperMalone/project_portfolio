@@ -1,4 +1,5 @@
 #!/bin/bash
+# Archived SLURM batch script for the UNL Swan cluster.
 #SBATCH --job-name=scnn_96e_resume
 #SBATCH --partition=gpu
 #SBATCH --gres=gpu:1
@@ -13,7 +14,10 @@ set -eo pipefail
 export PYTHONUNBUFFERED=1
 export xml_catalog_files_libxml2=${xml_catalog_files_libxml2-}
 
-# --- Load Anaconda and activate your /work env ---
+cd /work/cse479/cooperm/scnn_lane
+mkdir -p logs
+
+# --- Load Anaconda and activate /work env ---
 module load anaconda
 for CAND in \
   "/util/opt/anaconda3/etc/profile.d/conda.sh" \
@@ -35,45 +39,12 @@ if torch.cuda.is_available(): print("GPU:", torch.cuda.get_device_name(0))
 PY
 nvidia-smi || true
 
-# --- Stage dataset to local scratch (optional but speeds up I/O) ---
+# --- Stage dataset to local scratch (speeds up I/O) ---
 echo ">>> Copying dataset to local scratch..."
 SCRATCH_DIR="${SLURM_TMPDIR:-/tmp}/culane_run"
 mkdir -p "$SCRATCH_DIR"
-rsync -a --info=progress2 /work/cse479/cooperm/data/culane/ "$SCRATCH_DIR"/
+rsync -a /work/cse479/cooperm/data/culane/ "$SCRATCH_DIR"/
 echo ">>> Dataset staged at $SCRATCH_DIR"
-
-# --- Patch config for 96 epochs, local data_root, and correct split paths ---
-python - <<'PY'
-from pathlib import Path
-import re, time, os
-
-cfgp = Path("config.py")
-cfg = cfgp.read_text()
-
-# set epochs
-cfg = re.sub(r'epochs:\s*int\s*=\s*\d+', 'epochs: int = 96', cfg)
-
-# set data_root to local scratch
-cfg = re.sub(r'data_root:\s*str\s*=\s*".+?"',
-             f'data_root: str = "{os.environ.get("SLURM_TMPDIR","/tmp")}/culane_run"', cfg)
-
-# set split files to absolute paths inside /work/cse479/cooperm/data/culane/
-cfg = re.sub(r'train_list:\s*str\s*=\s*".+?"',
-             'train_list: str = "/work/cse479/cooperm/data/culane/train.txt"', cfg)
-cfg = re.sub(r'val_list:\s*str\s*=\s*".+?"',
-             'val_list: str = "/work/cse479/cooperm/data/culane/val.txt"', cfg)
-
-# new output directory
-stamp = time.strftime("%Y%m%d_%H%M%S")
-cfg = re.sub(r'out_dir:\s*str\s*=\s*".+?"',
-             f'out_dir: str = "/work/cse479/cooperm/runs/scnn_1{stamp}"', cfg)
-
-# use full train/val
-cfg = cfg.replace('train_small.txt','train.txt').replace('val_small.txt','val.txt')
-
-cfgp.write_text(cfg)
-print("✅ config.py patched: epochs=96, data_root=local scratch, correct split files, new out_dir.")
-PY
 
 # --- Checkpoint path ---
 CKPT="/work/cse479/cooperm/runs/scnn_120251114_102220/ep87.pth"
@@ -88,7 +59,23 @@ ckpt = torch.load("$CKPT", map_location="cpu")
 print("Checkpoint epoch:", ckpt.get("epoch"), "mIoU:", ckpt.get("miou", "n/a"))
 PY
 
-# --- Run training ---
-cd /work/cse479/cooperm/scnn_lane
+# --- Configure paths via env vars (matching staged $SCRATCH_DIR) & patch epochs ---
+STAMP="$(date +%Y%m%d_%H%M%S)"
+export CULANE_ROOT="$SCRATCH_DIR"
+export CULANE_TRAIN_LIST="train.txt"
+export CULANE_VAL_LIST="val.txt"
+export OUT_DIR="/work/cse479/cooperm/runs/scnn_${STAMP}"
 export RESUME_CKPT="$CKPT"
+
+python - <<'PY'
+from pathlib import Path
+import re
+
+cfgp = Path("config.py")
+cfg = re.sub(r'^( *epochs:\s*int\s*=\s*)\d+', r'\g<1>96', cfgp.read_text(), flags=re.M)
+cfgp.write_text(cfg)
+print("config.py patched: epochs=96; runtime paths configured via environment variables.")
+PY
+
+# --- Run training ---
 python -u train.py

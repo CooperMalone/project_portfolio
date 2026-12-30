@@ -1,5 +1,6 @@
-from typing import List, Tuple
-import math
+from typing import List
+
+from utils.posting_list import gaps_to_positions, positions_to_gaps
 
 
 class BitPackEncoder:
@@ -13,6 +14,12 @@ class BitPackEncoder:
     def encode_sequence(integers: List[int]) -> bytes:
         if not integers:
             return bytes()
+
+        for value in integers:
+            if value < 0:
+                raise ValueError("BitPack cannot encode negative integers")
+            if value > 0xFFFFFFFF:
+                raise ValueError("BitPack only supports integers up to 0xFFFFFFFF")
 
         min_val = min(integers)
         deltas = [x - min_val for x in integers]
@@ -37,7 +44,7 @@ class BitPackEncoder:
         bits_in_buffer = 0
 
         for value in deltas:
-            buffer |= (value << bits_in_buffer)
+            buffer |= value << bits_in_buffer
             bits_in_buffer += bit_width
 
             while bits_in_buffer >= 8:
@@ -56,11 +63,7 @@ class BitPackEncoder:
         if not positions:
             return bytes()
 
-        gaps = [positions[0]]
-        for i in range(1, len(positions)):
-            gaps.append(positions[i] - positions[i - 1])
-
-        return BitPackEncoder.encode_sequence(gaps)
+        return BitPackEncoder.encode_sequence(positions_to_gaps(positions))
 
 
 class BitPackDecoder:
@@ -69,17 +72,27 @@ class BitPackDecoder:
         if not data:
             return []
 
+        if len(data) < 9:
+            raise ValueError("Invalid BitPack data: header shorter than 9 bytes")
+
         offset = 0
 
         # --- Header ---
-        min_val = int.from_bytes(data[offset:offset+4], "little")
+        min_val = int.from_bytes(data[offset:offset + 4], "little")
         offset += 4
 
         bit_width = data[offset]
         offset += 1
 
-        count = int.from_bytes(data[offset:offset+4], "little")
+        if bit_width == 0 or bit_width > 32:
+            raise ValueError(f"Invalid BitPack bit_width: {bit_width}")
+
+        count = int.from_bytes(data[offset:offset + 4], "little")
         offset += 4
+
+        expected_payload_bytes = (count * bit_width + 7) // 8
+        if len(data) - offset < expected_payload_bytes:
+            raise ValueError("Truncated BitPack payload")
 
         result = []
         buffer = 0
@@ -88,7 +101,7 @@ class BitPackDecoder:
         mask = (1 << bit_width) - 1
 
         while len(result) < count:
-            while bits_in_buffer < bit_width and offset < len(data):
+            while bits_in_buffer < bit_width:
                 buffer |= data[offset] << bits_in_buffer
                 bits_in_buffer += 8
                 offset += 1
@@ -103,12 +116,4 @@ class BitPackDecoder:
 
     @staticmethod
     def decode_gaps(data: bytes) -> List[int]:
-        gaps = BitPackDecoder.decode_sequence(data)
-        if not gaps:
-            return []
-
-        positions = [gaps[0]]
-        for gap in gaps[1:]:
-            positions.append(positions[-1] + gap)
-
-        return positions
+        return gaps_to_positions(BitPackDecoder.decode_sequence(data))

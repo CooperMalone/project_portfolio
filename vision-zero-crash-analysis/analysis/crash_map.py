@@ -48,18 +48,13 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from adt_rates import traffic_adjusted
-from high_risk_network import CONTROL_PTS, ROAD_CLASS_PTS, TIERS, adt_pts, tier
+from crash_data import ALL_ALLEYS, FIG, ROOT, load_mapped_crashes as load, location_counts, nice
 from ksi_by_gender_mode import MODE_ORDER, mode_and_gender
 from ksi_share_by_mode import CITY_PCT
 
-ROOT = Path(__file__).resolve().parent.parent
-FIG = ROOT / "figures"
 TEMPLATE = Path(__file__).resolve().parent / "crash_map_template.html"
 
-LAT_RANGE = (40.6, 41.0)
-LON_RANGE = (-96.95, -96.45)
 BASEMAP = cx.providers.Esri.WorldGrayCanvas
-ALL_ALLEYS = 2
 GRAY, SERIOUS, FATAL = "#a3a29d", "#eb6834", "#7a1c0c"
 INK, MUTED = "#0b0b0b", "#52514e"
 LABEL_ALL_ZOOM = 13  # below this zoom, only ranks 1-10 are labeled
@@ -72,49 +67,12 @@ ROAD_CLASS_NAMES = {
 }
 
 
-def nice(name):
-    if not isinstance(name, str):
-        return "Unnamed location"
-    words = re.sub(r"[\w'-]+", lambda w: w[0].capitalize(), name)
-    return words.replace(" To ", " to ")
-
-
 def clean_desc(value, fallback="Unknown"):
     """Format uppercase spreadsheet condition labels cleanly for popups."""
     if pd.isna(value):
         return fallback
     text = re.sub(r"\s*,\s*", ", ", str(value).strip())
     return text.capitalize() if text else fallback
-
-
-def load():
-    df = pd.read_excel(ROOT / "2025CrashData.xlsx")
-    df["CASE"] = range(1, len(df) + 1)
-    lat = pd.to_numeric(df["Latitude"], errors="coerce")
-    lon = pd.to_numeric(df["Longitude"], errors="coerce")
-    swapped = lat < 0
-    df["lat"] = lat.where(~swapped, lon)
-    df["lon"] = lon.where(~swapped, lat)
-    df["fatal"] = df["# of Fatalities (1)"] > 0
-    df["ksi"] = df["fatal"] | (df["# of Suspected Serious Injuries (2)"] > 0)
-    df["location"] = df["On Street (Name)"].str.strip() + " & " + df["At Street"].astype(str).str.strip()
-    midblock = df["Between Street \n(if midblock)"].notna()
-    df["segment"] = midblock
-    # High Risk Network score, as in high_risk_network.py (constant per LOCKEY).
-    df["hrn_score"] = (
-        df["Road Classification Code"].map(ROAD_CLASS_PTS).fillna(0)
-        + df["ADT"].map(adt_pts)
-        + df["Lockey Traffic Control Code"].map(CONTROL_PTS).fillna(0)
-    ).astype(int)
-    df["hrn_tier"] = df["hrn_score"].map(tier)
-    df.loc[midblock, "location"] = (
-        df["On Street (Name)"].str.strip() + " (" + df["At Street"].astype(str).str.strip()
-        + " to " + df["Between Street \n(if midblock)"].astype(str).str.strip() + ")"
-    )
-    in_lincoln = df["lat"].between(*LAT_RANGE) & df["lon"].between(*LON_RANGE)
-    print(f"Crashes: {len(df)}, mapped: {in_lincoln.sum()} "
-          f"({swapped.sum()} lat/lon swaps fixed, {(~in_lincoln).sum()} dropped)")
-    return df, df[in_lincoln].copy()
 
 
 def style(ax, title, note):
@@ -146,16 +104,6 @@ def ksi_map(m):
     fig.tight_layout(rect=(0, 0.02, 1, 1))
     fig.savefig(FIG / "ksi_map.png", facecolor="white")
     plt.close(fig)
-
-
-def location_counts(m):
-    return (
-        m[m["LOCKEY"] != ALL_ALLEYS].groupby("LOCKEY")
-        .agg(location=("location", "first"), lat=("lat", "median"), lon=("lon", "median"),
-             crashes=("ksi", "size"), ksi=("ksi", "sum"), segment=("segment", "first"),
-             adt=("ADT", "first"), hrn_score=("hrn_score", "first"), hrn_tier=("hrn_tier", "first"))
-        .sort_values("crashes", ascending=False)
-    )
 
 
 def top_locations_csv(locs):
@@ -202,7 +150,7 @@ def hotspot_map(locs):
 
 def street_chart(df):
     streets = (
-        df.assign(street=df["On Street (Name)"].str.strip())
+        df.assign(street=df["On Street (Name)"].fillna("").astype(str).str.strip())
         .groupby("street").agg(crashes=("ksi", "size"), ksi=("ksi", "sum"))
         .sort_values("crashes", ascending=False).head(15)
     )

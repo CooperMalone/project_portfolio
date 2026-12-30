@@ -1,6 +1,12 @@
-import os, cv2, numpy as np
-from torch.utils.data import Dataset, DataLoader
+import os
+import cv2
+import numpy as np
 import torch
+from torch.utils.data import Dataset, DataLoader
+
+IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+
 
 class LaneDataset(Dataset):
     def __init__(self, data_root, split_list, img_size=(288, 800), augment=False):
@@ -33,14 +39,13 @@ class LaneDataset(Dataset):
         mask = cv2.resize(mask, (self.img_w, self.img_h), interpolation=cv2.INTER_NEAREST)
         mask = (mask > 0).astype(np.float32)
 
-        if self.augment and np.random.rand() < 0.5:
+        # Use torch RNG so multi-worker DataLoader workers get independent flips.
+        if self.augment and torch.rand(1).item() < 0.5:
             img = np.ascontiguousarray(img[:, ::-1, :])
             mask = np.ascontiguousarray(mask[:, ::-1])
 
         img = img.astype(np.float32) / 255.0
-        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
-        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
-        img = (img - mean) / std
+        img = (img - IMAGENET_MEAN) / IMAGENET_STD
         img = np.transpose(img, (2, 0, 1))
         mask = mask[None, :, :]
 
@@ -52,9 +57,27 @@ class LaneDataset(Dataset):
         return {"image": img.float(), "mask": mask.float(), "name": name}
 
 
-def make_loaders(cfg, augment_train=True):
-    tr = LaneDataset(cfg.data_root, cfg.train_list, (cfg.img_height, cfg.img_width), augment=augment_train)
+def make_val_loader(cfg):
+    """Build only the validation DataLoader (does not require train_list)."""
     va = LaneDataset(cfg.data_root, cfg.val_list, (cfg.img_height, cfg.img_width), augment=False)
-    train_loader = DataLoader(tr, batch_size=cfg.batch_size, shuffle=True, num_workers=cfg.num_workers, pin_memory=True)
-    val_loader = DataLoader(va, batch_size=cfg.batch_size, shuffle=False, num_workers=cfg.num_workers, pin_memory=True)
+    return DataLoader(
+        va,
+        batch_size=cfg.batch_size,
+        shuffle=False,
+        num_workers=cfg.num_workers,
+        pin_memory=torch.cuda.is_available(),
+    )
+
+
+def make_loaders(cfg, augment_train=True):
+    """Build training and validation DataLoaders."""
+    tr = LaneDataset(cfg.data_root, cfg.train_list, (cfg.img_height, cfg.img_width), augment=augment_train)
+    train_loader = DataLoader(
+        tr,
+        batch_size=cfg.batch_size,
+        shuffle=True,
+        num_workers=cfg.num_workers,
+        pin_memory=torch.cuda.is_available(),
+    )
+    val_loader = make_val_loader(cfg)
     return train_loader, val_loader
